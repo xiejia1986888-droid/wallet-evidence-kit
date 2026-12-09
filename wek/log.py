@@ -40,7 +40,7 @@ class EvidenceLog:
             return []
 
 
-def workpaper_markdown(entries, title="Wallet control workpaper"):
+def workpaper_markdown(entries, title="Wallet control workpaper", balances=None):
     lines = [
         f"# {title}",
         "",
@@ -52,4 +52,18 @@ def workpaper_markdown(entries, title="Wallet control workpaper"):
         lines.append(
             f"| {e['time']} | {e['step']} | `{e['wallet']}` | {e['result']} | {e['source']} | {e['performed_by']} | {reviewer} |"
         )
+    if balances:
+        b0 = balances[0]
+        lines += [
+            "",
+            "## Balances at period end",
+            "",
+            f"Cut-off: {b0['cutoff_local']}. Block {b0['block_number']} at {b0['block_time_utc']} "
+            f"(hash `{b0['block_hash'][:18]}...`). Source: {b0['source']}.",
+            "",
+            "| Wallet | Asset | Balance | Raw units | Decimals |",
+            "| --- | --- | ---: | ---: | ---: |",
+        ]
+        for b in balances:
+            lines.append(f"| `{b['wallet']}` | {b['asset']} | {b['balance']} | {b['raw_units']} | {b['decimals']} |")
     return "\n".join(lines) + "\n"
