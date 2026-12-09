@@ -12,8 +12,10 @@ Every step writes a line to an evidence log, so each result can be traced:
 what was done, where the evidence came from, when, and which steps a person
 still has to sign off.
 
-**Status:** version 0.3. Steps 1 to 3 and surprise tests work today. Steps 4 and 5 are planned.
-Ethereum only for now.
+**Status:** version 0.4. All steps work with test data: control, surprise
+tests, period-end balances from two sources, reconciliation (closing balances
+and the whole year), and evidence that links each wallet to the entity.
+Ethereum only for now. Not yet tried against a real node.
 
 ## What this tool can show
 
@@ -28,6 +30,16 @@ Ethereum only for now.
 - **The balance at the cut-off.** The tool finds the last block at or before
   23:59:59 on the period-end day, in the time zone the entity reports in, and
   reads ETH and token balances at that block.
+- **A second opinion on the data.** The balances are read from two independent
+  node providers. The cut-off block, its hash and every balance must agree.
+- **Agreement with the books, all year.** Closing balances are compared with
+  the ledger, and so is every transfer in the year. Money that came in and
+  went straight out with nothing booked shows up here, even when the closing
+  balance agrees.
+- **Signs that the wallet is really the entity's.** Where the money came from
+  (the entity's own exchange account or other verified wallets, or unknown
+  addresses just before year end), and whether a document dated before the
+  period end names the address.
 - **A clear trail.** Each step is logged with its source and time, including
   the block number and block hash used.
 
@@ -42,9 +54,9 @@ Please read this part. It matters as much as the part above.
 - **Off-chain deals.** Coins can be lent out, locked to earn rewards, or given
   as security for a loan. A contract or a side agreement can change who
   really owns them. The blockchain may not show this.
-- **What happened around the cut-off.** A balance at one block is a snapshot.
-  Coins could arrive just before the period end and leave just after. Look at
-  transactions on both sides of the cut-off.
+- **What happened after the cut-off.** The year match stops at period end.
+  Coins could arrive just before it and leave just after. Look at the first
+  weeks of the next period too.
 - **Value.** It does not measure fair value.
 
 Use it together with other evidence, such as board minutes, bank records,
@@ -58,8 +70,34 @@ contracts and your own judgement.
 | 2 Verify | The entity signs it. The tool checks the signature came from that wallet and that the text was not changed. | Done |
 | 2+ Surprise tests | The tool picks wallets and days at random. No advance notice, 8-hour deadline, reply time recorded and compared with earlier replies. Extensions need a reason. | Done |
 | 3 Balance | Read the wallet balance at the last block of the period from public blockchain data. Record the block number, block hash and source. | Done |
-| 4 Reconcile | Compare on-chain balances with the ledger (CSV) and list differences. | Planned |
-| 5 Workpaper | Produce one workpaper from the evidence log, with reviewer sign-off. | Started |
+| 3+ Two sources | Read the same cut-off from a second, independent provider. Block, hash and balances must all agree. | Done |
+| 4a Closing balances | Compare on-chain balances with the ledger (CSV) and list differences. | Done |
+| 4b The year | Match every transfer in the year to a ledger entry: by transaction hash, or by amount and date when the ledger has no hash. List what is only on the chain and what is only in the books. | Done |
+| Link | Trace where each wallet's money came from, against a list of accounts already known to be the entity's. Judge documents that name the address by their date. | Done |
+| 5 Workpaper | One workpaper from the evidence log, with a "to sign" mark on every step that needs a reviewer, and the assertion table below. | Done |
+
+## What each step supports
+
+Each step proves something narrow. This table says what, so nobody reads more
+into a result than it holds. It is also printed at the end of every workpaper.
+
+| Step | Existence | Rights and control | Completeness | Accuracy and cut-off | Valuation |
+| --- | --- | --- | --- | --- | --- |
+| 2 Signature | No | Partly: someone holds the key now | No | No | No |
+| 2+ Surprise tests | No | Partly: control on our timing, not just once | No | No | No |
+| 3 Balance at cut-off | Yes: at this address, at this block | No | No | Yes: amount at the cut-off block | No |
+| 3+ Two sources | Makes step 3 reliable | No | No | Makes step 3 reliable | No |
+| 4a Closing balances | No | No | Partly: listed wallets only | Yes: books agree with chain | No |
+| 4b Year, transfer by transfer | No | Partly: history fits the entity's books | Partly: every transfer of listed wallets is booked | Yes | No |
+| Link: funding trace | No | Partly: money came from the entity's own accounts | No | No | No |
+| Link: dated documents | No | Partly: entity named this address before period end | No | No | No |
+
+Still needed from other evidence:
+
+- **Rights and control.** Legal ownership and off-chain deals (loans, staking, pledges): contracts, confirmations, minutes, enquiry.
+- **Completeness.** Wallets the entity did not tell you about: enquiry, analysis of all on-chain counterparties, exchange and bank records.
+- **Valuation.** Price source and fair value at the period end (outside this kit).
+
 
 ## Try it
 
@@ -70,14 +108,23 @@ pip install -r requirements.txt
 python examples/demo.py
 ```
 
-The demo uses a made-up entity and test wallets created on your computer. It
-runs three cases: the right wallet signs (pass), a different wallet signs
-(fail), and the signed text was changed (fail). It then reads balances at the
-period end from a pretend chain (`examples/fixture_chain.json`). In that file a
-large deposit lands one block after the cut-off, and the tool correctly leaves
-it out. It writes an evidence log and
-a workpaper to `examples/output/`. See a sample in
-[docs/sample-workpaper.md](docs/sample-workpaper.md).
+The demo uses a made-up entity, test wallets created on your computer, a
+pretend chain (`examples/fixture_chain.json`) and made-up books
+(`examples/ledger_*.csv`). The books contain planted problems. The demo should
+find all of them:
+
+- a different wallet signs, the signed text was changed, a reply comes too late;
+- a large deposit one block after the cut-off (left out, correctly);
+- a vendor payment of 2.5 ETH booked as 2.05 ETH (closing balance off by 0.45);
+- 100,000 USDC in and out in August with nothing booked. The closing balance
+  still agrees, so only the year match catches it;
+- a wallet first funded two days before year end from an unknown address,
+  although the books call it a transfer from the entity's exchange account.
+  The amounts match, so only the funding trace catches it;
+- a wallet register dated after the auditor first asked.
+
+It writes an evidence log and a workpaper to `examples/output/`. See a sample
+in [docs/sample-workpaper.md](docs/sample-workpaper.md).
 
 Run the tests:
 
@@ -101,6 +148,41 @@ python -m wek balance --rpc https://YOUR-NODE-URL --wallets 0x...,0x... \
     --period-end 2026-12-31 --tz UTC --tokens USDC \
     --by "Audit team" --out balances.csv --log evidence.jsonl
 ```
+
+Steps 3+, 4 and the link checks:
+
+```
+python -m wek crosscheck --source-a https://NODE-A-URL --source-b https://NODE-B-URL \
+    --wallets 0x...,0x... --period-end 2026-12-31 --tz America/Cayman \
+    --by "Audit team" --out balances.csv --log evidence.jsonl
+
+python -m wek reconcile --balances balances.csv --ledger ledger_balances.csv \
+    --by "Audit team" --log evidence.jsonl
+
+python -m wek transfers --rpc https://NODE-A-URL --wallets 0x... \
+    --from-block 21500000 --to-block 24000004 --out token_transfers.csv
+
+python -m wek transactions --wallets 0x... --transfers token_transfers.csv \
+    --transfers eth_history_export.csv --period-start 2026-01-01 --period-end 2026-12-31 \
+    --ledger ledger_transactions.csv --by "Audit team" --log evidence.jsonl
+
+python -m wek funding --wallets 0x... --transfers token_transfers.csv \
+    --transfers eth_history_export.csv --period-start 2026-01-01 --period-end 2026-12-31 \
+    --known known_accounts.csv --by "Audit team" --log evidence.jsonl
+
+python -m wek document --wallet 0x... --document "Board minutes" --date 2026-04-02 \
+    --names-address --obtained-from "Company secretary, sent to us directly" \
+    --period-end 2026-12-31 --first-request 2027-02-01 --by "Audit team" --log evidence.jsonl
+```
+
+File formats (CSV, one header row):
+
+| File | Columns |
+| --- | --- |
+| Ledger balances | `wallet, asset, ledger_balance` |
+| Ledger transactions | `date, wallet, asset, direction, amount, tx_hash, reference` (`direction` is `in` or `out`; `tx_hash` may be blank) |
+| Transfers | `tx_hash, block, time, asset, from, to, amount` |
+| Known accounts | `address, description, evidence` |
 
 ### Surprise tests
 
@@ -127,7 +209,7 @@ lent the wallet is willing to sign whenever asked, a surprise test will not
 catch it. Trace where the funds came from, and match the year's transactions
 to the books.
 
-### About the data source for step 3
+### About the data sources
 
 - You need an Ethereum JSON-RPC endpoint that keeps **history** (often called
   an archive node). A normal node can only give today's balance, and will
@@ -136,6 +218,15 @@ to the books.
   The tool writes only the provider's address to the log, never the key.
 - Choose the time zone the entity reports in, for example `--tz America/Cayman`.
   The cut-off moves with it: 31 Dec 23:59:59 in Cayman is 1 Jan 04:59:59 UTC.
+- For the two-source check, use two **different companies**, not two keys at
+  the same provider. One of them can be a node you run yourself.
+- Token transfers for the year are found through the token's `Transfer`
+  events (`eth_getLogs`). Providers limit the block range per request, so the
+  tool asks in pieces (10,000 blocks by default, `--chunk` to change).
+- ETH transfers cannot be searched on a plain node. Export the wallet's
+  history from a block explorer as CSV and pass it with `--transfers`. Treat
+  it as a third-party report: note where and when you got it, and check a few
+  lines against the chain.
 - Tested so far with a pretend chain and a simulated node. Please report any
   problem you find with a real node.
 
@@ -151,6 +242,12 @@ The code is the easy part. These rules are what make the result worth trusting.
   reviewer before they count as audit evidence.
 - **Fix the cut-off first.** Agree the period-end time zone before reading
   balances, and keep the block number and hash in the file.
+- **Build the known-accounts list from your own evidence**, not from the
+  entity's say-so: an exchange statement you confirmed directly, a wallet that
+  passed your own signature test. Otherwise the funding trace proves nothing.
+- **A match is not the end.** A transfer can match the books and still be a
+  problem. In the demo, the books call a deposit "from our exchange account",
+  but it came from an unknown address. Read the counterparty column.
 - **Some wallets cannot sign a plain message** (for example some multi-signature
   or smart-contract wallets). Record this and use another method, such as a
   small test transfer.

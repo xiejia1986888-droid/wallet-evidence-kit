@@ -40,30 +40,88 @@ class EvidenceLog:
             return []
 
 
-def workpaper_markdown(entries, title="Wallet control workpaper", balances=None):
-    lines = [
-        f"# {title}",
-        "",
-        "| Time (UTC) | Step | Wallet | Result | Source | Done by | Reviewer |",
-        "| --- | --- | --- | --- | --- | --- | --- |",
-    ]
+def _table(headers, rows):
+    out = ["| " + " | ".join(headers) + " |", "|" + " --- |" * len(headers)]
+    out += ["| " + " | ".join(str(c) for c in r) + " |" for r in rows]
+    return out
+
+
+def _short(a):
+    return f"`{a[:10]}...`" if a and a.startswith("0x") and len(a) > 14 else (a or "")
+
+
+def workpaper_markdown(entries, title="Wallet control workpaper", balances=None, cross_check=None,
+                       balance_recon=None, tx_matches=None, funding=None, documents=None,
+                       assertions=False):
+    """Build one workpaper. Every section is optional except the evidence log."""
+    lines = [f"# {title}", "", "## Evidence log", ""]
+    rows = []
     for e in entries:
         reviewer = e["reviewed_by"] or ("**to sign**" if e["needs_review"] else "not needed")
-        lines.append(
-            f"| {e['time']} | {e['step']} | `{e['wallet']}` | {e['result']} | {e['source']} | {e['performed_by']} | {reviewer} |"
-        )
+        rows.append([e["time"], e["step"], f"`{e['wallet']}`", e["result"], e["source"], e["performed_by"],
+                     reviewer])
+    lines += _table(["Time (UTC)", "Step", "Wallet", "Result", "Source", "Done by", "Reviewer"], rows)
+
     if balances:
         b0 = balances[0]
-        lines += [
-            "",
-            "## Balances at period end",
-            "",
-            f"Cut-off: {b0['cutoff_local']}. Block {b0['block_number']} at {b0['block_time_utc']} "
-            f"(hash `{b0['block_hash'][:18]}...`). Source: {b0['source']}.",
-            "",
-            "| Wallet | Asset | Balance | Raw units | Decimals |",
-            "| --- | --- | ---: | ---: | ---: |",
-        ]
-        for b in balances:
-            lines.append(f"| `{b['wallet']}` | {b['asset']} | {b['balance']} | {b['raw_units']} | {b['decimals']} |")
+        lines += ["", "## Step 3: balances at period end", "",
+                  f"Cut-off: {b0['cutoff_local']}. Block {b0['block_number']} at {b0['block_time_utc']} "
+                  f"(hash `{b0['block_hash'][:18]}...`). Source: {b0['source']}.", ""]
+        lines += _table(["Wallet", "Asset", "Balance", "Raw units", "Decimals"],
+                        [[f"`{b['wallet']}`", b["asset"], b["balance"], b["raw_units"], b["decimals"]]
+                         for b in balances])
+
+    if cross_check:
+        c = cross_check
+        lines += ["", "## Step 3+: two independent sources", "",
+                  f"**{'Pass' if c['passed'] else 'Fail'}.** {c['note']}", ""]
+        lines += _table(["Check", "Source A", "Source B", "Same?"], [
+            ["Source", c["source_a"], c["source_b"], ""],
+            ["Cut-off block", c["block_a"], c["block_b"], "Yes" if c["same_block"] else "**No**"],
+            ["Block hash", f"`{c['hash_a'][:18]}...`", f"`{c['hash_b'][:18]}...`",
+             "Yes" if c["same_hash"] else "**No**"],
+            ["Balances", "", "", "Yes" if c["same_balances"] else f"**No** ({len(c['differences'])})"],
+        ])
+
+    if balance_recon:
+        lines += ["", "## Step 4a: closing balances, chain vs books", ""]
+        lines += _table(["Wallet", "Asset", "On chain", "Ledger", "Difference", "Status"],
+                        [[_short(r["wallet"]), r["asset"], r["on_chain"], r["ledger"], r["difference"],
+                          r["status"] if r["status"].startswith("Agreed") else f"**{r['status']}**"]
+                         for r in balance_recon])
+
+    if tx_matches:
+        counts = {}
+        for m in tx_matches:
+            counts[m["status"]] = counts.get(m["status"], 0) + 1
+        lines += ["", "## Step 4b: the year, transfer by transfer", "",
+                  "; ".join(f"{k}: {v}" for k, v in counts.items()) + ".", ""]
+        lines += _table(["Status", "Wallet", "Asset", "In/out", "On chain", "Ledger", "Chain time (UTC)",
+                         "Ledger date", "Tx hash", "Ledger ref", "Counterparty"],
+                        [[m["status"] if m["status"].startswith("Matched") else f"**{m['status']}**",
+                          _short(m["wallet"]), m["asset"], m["direction"], m["on_chain_amount"],
+                          m["ledger_amount"], m["on_chain_time"], m["ledger_date"], _short(m["tx_hash"]),
+                          m["reference"], _short(m["counterparty"])] for m in tx_matches])
+
+    if funding or documents:
+        lines += ["", "## Linking the wallet to the entity", ""]
+    for f in funding or []:
+        known = ", ".join(f"{v} {k}" for k, v in f["from_known"].items()) or "none"
+        unknown = ", ".join(f"{v} {k}" for k, v in f["from_unknown"].items()) or "none"
+        lines += [f"**Funding trace {_short(f['wallet'])}.** {f['inflows']} inflow(s). From known entity "
+                  f"accounts: {known}. From unknown addresses: {unknown}. {f['note']} **to sign**", ""]
+        if f["flags"]:
+            lines += _table(["Time (UTC)", "Asset", "Amount", "From", "Why flagged"],
+                            [[x["time"], x["asset"], x["amount"], _short(x["from"]), x["why"]] for x in f["flags"]])
+            lines.append("")
+    if documents:
+        lines += _table(["Wallet", "Document", "Dated", "Names address", "Obtained from", "Status", "Reviewer"],
+                        [[_short(d["wallet"]), d["document"], d["document_date"],
+                          "Yes" if d["names_this_address"] else "No", d["obtained_from"], d["status"],
+                          "**to sign**"] for d in documents])
+
+    if assertions:
+        from .assertions import matrix_markdown
+        lines += ["", "## What this workpaper supports", "", matrix_markdown().rstrip()]
+
     return "\n".join(lines) + "\n"

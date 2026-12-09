@@ -5,14 +5,25 @@
 
   python -m wek verify --challenge challenge.json --message signed.txt \
       --signature 0x... --by "Audit team" --log evidence.jsonl
+
+Run `python -m wek -h` for every command.
 """
 
 import argparse
 import json
 import sys
 
+import csv
+from dataclasses import asdict
+
 from .balance import read_balances
 from .chain import FixtureSource, RpcSource
+from .crosscheck import cross_check
+from .link import check_document, load_known_accounts, trace_funding
+from .reconcile import (load_ledger_balances, load_ledger_transactions, reconcile_balances,
+                        reconcile_transactions, summarise)
+from .transfers import (load_transfers_csv, moves_for_wallet, transfers_from_fixture,
+                        transfers_from_rpc)
 from .challenge import challenge_from_dict, extend_challenge, make_challenge
 from .surprise import pick_surprise_tests
 from .log import EvidenceLog
@@ -91,6 +102,122 @@ def cmd_balance(a):
     print(f"Cut-off {a.period_end} 23:59:59 {a.tz} -> block {blk['number']}. Saved {a.out}.")
 
 
+def _source(spec):
+    """A source given as a URL (JSON-RPC) or as a .json fixture file."""
+    return FixtureSource(spec) if spec.endswith(".json") else RpcSource(spec)
+
+
+def _wallets(text):
+    return [w.strip() for w in text.split(",") if w.strip()]
+
+
+def _write_csv(path, rows):
+    if not rows:
+        open(path, "w").close()
+        return
+    with open(path, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]))
+        w.writeheader()
+        w.writerows(rows)
+
+
+def _load_transfers(a):
+    out = []
+    for path in a.transfers or []:
+        if path.endswith(".json"):
+            out += transfers_from_fixture(FixtureSource(path))
+        else:
+            out += load_transfers_csv(path, f"Exported file {path}")
+    return out
+
+
+def cmd_crosscheck(a):
+    tokens = tuple(t.strip().upper() for t in a.tokens.split(",") if t.strip())
+    r, lines = cross_check(_source(a.source_a), _source(a.source_b), _wallets(a.wallets), a.period_end, a.tz,
+                           tokens=tokens)
+    if a.log:
+        EvidenceLog(a.log).add("3+ Two sources compared", "all listed", "Pass" if r.passed else "Fail",
+                               f"{r.source_a} / {r.source_b}", a.by, needs_review=not r.passed,
+                               details=r.to_dict())
+    if a.out:
+        _write_csv(a.out, [ln.to_dict() for ln in lines])
+    print(r.note)
+    return 0 if r.passed else 1
+
+
+def cmd_reconcile(a):
+    with open(a.balances, newline="", encoding="utf-8") as f:
+        onchain = list(csv.DictReader(f))
+    rows = [r.to_dict() for r in reconcile_balances(onchain, load_ledger_balances(a.ledger), a.tolerance)]
+    _write_csv(a.out, rows)
+    if a.log:
+        log = EvidenceLog(a.log)
+        for r in rows:
+            log.add("4a Closing balance", r["wallet"], f"{r['status']} ({r['asset']} diff {r['difference']})",
+                    "Step 3 balances vs ledger", a.by, needs_review=not r["status"].startswith("Agreed"),
+                    details=r)
+    for r in rows:
+        print(f"{r['wallet'][:10]}... {r['asset']:<5} chain {r['on_chain']:>12}  ledger {r['ledger']:>12}  {r['status']}")
+    return 0
+
+
+def cmd_transactions(a):
+    transfers = _load_transfers(a)
+    moves = [m for w in _wallets(a.wallets) for m in moves_for_wallet(transfers, w, a.period_start,
+                                                                       a.period_end, a.tz)]
+    res = reconcile_transactions(moves, load_ledger_transactions(a.ledger), a.tz, a.date_window)
+    rows = [r.to_dict() for r in res]
+    _write_csv(a.out, rows)
+    if a.log:
+        log = EvidenceLog(a.log)
+        for r in rows:
+            if not r["status"].startswith("Matched (tx hash)"):
+                log.add("4b Transfer match", r["wallet"], f"{r['status']}: {r['on_chain_amount'] or r['ledger_amount']} {r['asset']}",
+                        "On-chain transfers vs ledger", a.by, needs_review=True, details=r)
+    for k, v in summarise(res).items():
+        print(f"{v:>4}  {k}")
+    return 0
+
+
+def cmd_funding(a):
+    transfers = _load_transfers(a)
+    known = load_known_accounts(a.known)
+    for w in _wallets(a.wallets):
+        moves = moves_for_wallet(transfers, w, a.period_start, a.period_end, a.tz)
+        f = trace_funding(moves, w, known, a.period_end, a.late_days)
+        if a.log:
+            EvidenceLog(a.log).add("Link: funding trace", f.wallet, f"{len(f.flags)} flagged",
+                                   "On-chain transfers + known accounts", a.by, needs_review=True,
+                                   details=f.to_dict())
+        print(f"{f.wallet}: {f.note}")
+    return 0
+
+
+def cmd_document(a):
+    d = check_document(a.wallet, a.document, a.date, a.names_address, a.obtained_from, a.period_end,
+                       a.first_request)
+    if a.log:
+        EvidenceLog(a.log).add("Link: document", d.wallet, d.status, a.obtained_from, a.by,
+                               needs_review=True, details=d.to_dict())
+    print(d.status)
+    return 0
+
+
+def cmd_transfers(a):
+    rpc = RpcSource(a.rpc)
+    tokens = tuple(t.strip().upper() for t in a.tokens.split(",") if t.strip())
+    rows = []
+    for w in _wallets(a.wallets):
+        rows += [asdict(t) for t in transfers_from_rpc(rpc, w, a.from_block, a.to_block, tokens,
+                                                         chunk=a.chunk)]
+    for r in rows:   # same columns load_transfers_csv reads
+        r["from"], r["to"] = r.pop("sender"), r.pop("receiver")
+        r.pop("source")
+    _write_csv(a.out, rows)
+    print(f"{len(rows)} token transfers saved to {a.out}. ETH itself needs an explorer export (see README).")
+    return 0
+
+
 def main(argv=None):
     p = argparse.ArgumentParser(prog="wek")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -142,6 +269,72 @@ def main(argv=None):
     b.add_argument("--out", default="balances.csv")
     b.add_argument("--log")
     b.set_defaults(func=cmd_balance)
+
+    x = sub.add_parser("crosscheck", help="step 3+: read the cut-off balances from two sources and compare")
+    x.add_argument("--source-a", required=True, help="RPC URL or fixture .json")
+    x.add_argument("--source-b", required=True, help="a second, independent RPC URL or fixture .json")
+    x.add_argument("--wallets", required=True)
+    x.add_argument("--period-end", required=True)
+    x.add_argument("--tz", default="UTC")
+    x.add_argument("--tokens", default="USDC")
+    x.add_argument("--by", required=True)
+    x.add_argument("--out", help="save source A balances to this CSV if you want them")
+    x.add_argument("--log")
+    x.set_defaults(func=cmd_crosscheck)
+
+    r = sub.add_parser("reconcile", help="step 4a: closing balances vs the ledger")
+    r.add_argument("--balances", required=True, help="CSV from the balance or crosscheck command")
+    r.add_argument("--ledger", required=True, help="CSV: wallet, asset, ledger_balance")
+    r.add_argument("--tolerance", default="0")
+    r.add_argument("--by", required=True)
+    r.add_argument("--out", default="balance_reconciliation.csv")
+    r.add_argument("--log")
+    r.set_defaults(func=cmd_reconcile)
+
+    def add_period(q):
+        q.add_argument("--wallets", required=True)
+        q.add_argument("--transfers", action="append", required=True,
+                       help="transfer list: explorer CSV export, output of `transfers`, or fixture .json; repeatable")
+        q.add_argument("--period-start", required=True)
+        q.add_argument("--period-end", required=True)
+        q.add_argument("--tz", default="UTC")
+        q.add_argument("--by", required=True)
+        q.add_argument("--log")
+
+    t = sub.add_parser("transactions", help="step 4b: match every transfer in the year to the ledger")
+    add_period(t)
+    t.add_argument("--ledger", required=True, help="CSV: date, wallet, asset, direction, amount, tx_hash, reference")
+    t.add_argument("--date-window", type=int, default=3, help="days allowed between chain and ledger dates")
+    t.add_argument("--out", default="transaction_match.csv")
+    t.set_defaults(func=cmd_transactions)
+
+    fu = sub.add_parser("funding", help="link: where did the money in each wallet come from?")
+    add_period(fu)
+    fu.add_argument("--known", required=True, help="CSV: address, description, evidence")
+    fu.add_argument("--late-days", type=int, default=30)
+    fu.set_defaults(func=cmd_funding)
+
+    d = sub.add_parser("document", help="link: record a document that names the wallet")
+    d.add_argument("--wallet", required=True)
+    d.add_argument("--document", required=True, help='e.g. "Board minutes, 2 April 2026"')
+    d.add_argument("--date", required=True, help="date written on the document")
+    d.add_argument("--names-address", action="store_true", help="the document shows this exact address")
+    d.add_argument("--obtained-from", required=True)
+    d.add_argument("--period-end", required=True)
+    d.add_argument("--first-request", help="day the auditor first asked about this wallet")
+    d.add_argument("--by", required=True)
+    d.add_argument("--log")
+    d.set_defaults(func=cmd_document)
+
+    tr = sub.add_parser("transfers", help="fetch token transfers for wallets from a node, to CSV")
+    tr.add_argument("--rpc", required=True)
+    tr.add_argument("--wallets", required=True)
+    tr.add_argument("--from-block", type=int, required=True)
+    tr.add_argument("--to-block", type=int, required=True)
+    tr.add_argument("--tokens", default="USDC")
+    tr.add_argument("--chunk", type=int, default=10_000)
+    tr.add_argument("--out", default="token_transfers.csv")
+    tr.set_defaults(func=cmd_transfers)
 
     a = p.parse_args(argv)
     return a.func(a) or 0

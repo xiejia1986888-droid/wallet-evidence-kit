@@ -14,6 +14,8 @@ from urllib.parse import urlsplit
 
 BALANCE_OF = "0x70a08231"  # balanceOf(address)
 DECIMALS = "0x313ce567"    # decimals()
+# keccak("Transfer(address,address,uint256)"), the event every standard token emits
+TRANSFER_TOPIC = "0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef"
 
 
 def safe_label(url):
@@ -56,14 +58,36 @@ class RpcSource:
     def token_decimals(self, token, number):
         return int(self._call("eth_call", [{"to": token, "data": DECIMALS}, hex(number)]), 16)
 
+    def token_logs(self, token, wallet, from_block, to_block, chunk=10_000):
+        """Token Transfer events into or out of `wallet`, read in chunks.
+
+        Many providers limit how many blocks one request may cover, so we ask
+        in pieces of `chunk` blocks. Returns raw log entries.
+        """
+        padded = "0x" + wallet.lower().replace("0x", "").rjust(64, "0")
+        logs = []
+        start = from_block
+        while start <= to_block:
+            end = min(start + chunk - 1, to_block)
+            for topics in ([TRANSFER_TOPIC, padded], [TRANSFER_TOPIC, None, padded]):
+                logs += self._call("eth_getLogs", [{"address": token, "fromBlock": hex(start),
+                                                    "toBlock": hex(end), "topics": topics}])
+            start = end + 1
+        return logs
+
 
 class FixtureSource:
     """A pretend chain stored in JSON (see examples/fixture_chain.json)."""
 
-    def __init__(self, path):
-        with open(path, encoding="utf-8") as f:
-            d = json.load(f)
+    def __init__(self, path_or_dict):
+        if isinstance(path_or_dict, dict):
+            d, path = path_or_dict, "in memory"
+        else:
+            path = path_or_dict
+            with open(path, encoding="utf-8") as f:
+                d = json.load(f)
         self.label = f"Fixture file {d.get('name', path)}"
+        self.transfers = d.get("transfers", [])   # full-year transfers, see wek/transfers.py
         self.blocks = sorted(d["blocks"], key=lambda b: b["number"])
         self.balances = d["balances"]          # {block: {wallet: {"ETH": wei, token: units}}}
         self.decimals = d.get("decimals", {})  # {token: decimals}

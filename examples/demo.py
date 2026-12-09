@@ -1,9 +1,10 @@
-"""Demo: run steps 1 to 3 and surprise tests with a made-up entity.
+"""Demo: run every step of the kit with a made-up entity.
 
 Nothing here touches a real wallet or real money.
 - The two demo wallets come from fixed, public test keys. Never send funds to them.
-- Step 3 reads balances from examples/fixture_chain.json, a pretend chain,
-  so the demo runs without internet.
+- Steps 3 and 4 read examples/fixture_chain.json, a pretend chain with a
+  made-up year of transfers, so the demo runs without internet.
+- The made-up books (ledger_*.csv) contain planted problems on purpose.
 Run:  python examples/demo.py
 """
 
@@ -19,6 +20,11 @@ from eth_utils import keccak  # noqa: E402
 
 from wek.balance import read_balances  # noqa: E402
 from wek.chain import FixtureSource  # noqa: E402
+from wek.crosscheck import cross_check  # noqa: E402
+from wek.link import check_document, load_known_accounts, trace_funding  # noqa: E402
+from wek.reconcile import (load_ledger_balances, load_ledger_transactions, reconcile_balances,  # noqa: E402
+                           reconcile_transactions, summarise)
+from wek.transfers import moves_for_wallet, transfers_from_fixture  # noqa: E402
 from datetime import datetime, timedelta  # noqa: E402
 
 from wek.challenge import extend_challenge, make_challenge  # noqa: E402
@@ -34,6 +40,7 @@ if os.path.exists(log_path):
 log = EvidenceLog(log_path)
 
 ENTITY = "Example Fund Ltd (fictional)"
+PERIOD_START = "2026-01-01"
 PERIOD_END = "2026-12-31"
 TZ = "UTC"
 AUDITOR = "Audit team"
@@ -89,7 +96,8 @@ run_case("F. Cold wallet, 16 h extension given", wallet_2, wallet_2, hours_to_re
 
 print("\nStep 3: balances at period end")
 source = FixtureSource(os.path.join(HERE, "fixture_chain.json"))
-blk, lines = read_balances(source, [wallet_1.address, wallet_2.address], PERIOD_END, TZ, tokens=("USDC",))
+WALLETS = [wallet_1.address, wallet_2.address]
+blk, lines = read_balances(source, WALLETS, PERIOD_END, TZ, tokens=("USDC",))
 for ln in lines:
     log.add("3 Balance read", ln.wallet, f"{ln.balance} {ln.asset}", source.label, AUDITOR,
             needs_review=False, details=ln.to_dict())
@@ -97,7 +105,57 @@ for ln in lines:
 print(f"  Cut-off {PERIOD_END} 23:59:59 {TZ} -> block {blk['number']}."
       " The 1,000,000 USDC that arrived one block later is not counted.")
 
+print("\nStep 3+: same cut-off from a second, independent source")
+source_b = FixtureSource(os.path.join(HERE, "fixture_chain_b.json"))
+cc, _ = cross_check(source, source_b, WALLETS, PERIOD_END, TZ, tokens=("USDC",))
+log.add("3+ Two sources compared", "all listed", "Pass" if cc.passed else "Fail",
+        f"{cc.source_a} / {cc.source_b}", AUDITOR, needs_review=not cc.passed, details=cc.to_dict())
+print(f"  {cc.note}")
+
+print("\nStep 4a: closing balances, chain vs books")
+recon = reconcile_balances(lines, load_ledger_balances(os.path.join(HERE, "ledger_balances.csv")))
+for r in recon:
+    log.add("4a Closing balance", r.wallet, f"{r.status} ({r.asset} diff {r.difference})",
+            "Step 3 balances vs ledger", AUDITOR, needs_review=not r.status.startswith("Agreed"), details=r.to_dict())
+    print(f"  {r.wallet[:10]}...  {r.asset:<5} chain {r.on_chain:>8}  books {r.ledger:>8}  {r.status}")
+
+print("\nStep 4b: the whole year, transfer by transfer")
+transfers = transfers_from_fixture(source)
+moves = [m for w in WALLETS for m in moves_for_wallet(transfers, w, PERIOD_START, PERIOD_END, TZ)]
+matches = reconcile_transactions(moves, load_ledger_transactions(os.path.join(HERE, "ledger_transactions.csv")), TZ)
+for m in matches:
+    if not m.status.startswith("Matched (tx hash)"):
+        log.add("4b Transfer match", m.wallet, f"{m.status}: {m.on_chain_amount or m.ledger_amount} {m.asset}",
+                "On-chain transfers vs ledger", AUDITOR, needs_review=True, details=m.to_dict())
+for k, v in summarise(matches).items():
+    print(f"  {v}  {k}")
+print("  The USDC balance agrees at year end, yet 100,000 USDC came in and went out in August"
+      " with nothing in the books. Only the full-year match shows it.")
+
+print("\nLinking the wallets to the entity")
+known = load_known_accounts(os.path.join(HERE, "known_accounts.csv"))
+funding = []
+for w in WALLETS:
+    f = trace_funding([m for m in moves if m.wallet == w], w, known, PERIOD_END)
+    funding.append(f)
+    log.add("Link: funding trace", w, f"{len(f.flags)} flagged", "On-chain transfers + known accounts", AUDITOR,
+            needs_review=True, details=f.to_dict())
+    print(f"  {w[:10]}...  {f.note}")
+docs = [
+    check_document(wallet_1.address, "Board minutes approving the wallet", "2026-01-20", True,
+                   "Company secretary, sent to us directly", PERIOD_END, first_request_date="2027-02-01"),
+    check_document(wallet_2.address, "Wallet register", "2027-02-04", True, "Finance team", PERIOD_END,
+                   first_request_date="2027-02-01"),
+]
+for d in docs:
+    log.add("Link: document", d.wallet, d.status, d.obtained_from, AUDITOR, needs_review=True, details=d.to_dict())
+    print(f"  {d.wallet[:10]}...  {d.document} ({d.document_date}): {d.status}")
+
 with open(os.path.join(OUT, "workpaper.md"), "w", encoding="utf-8") as f:
     f.write(workpaper_markdown(log.read(), f"Wallet evidence workpaper: {ENTITY}, period end {PERIOD_END}",
-                               balances=[ln.to_dict() for ln in lines]))
+                               balances=[ln.to_dict() for ln in lines], cross_check=cc.to_dict(),
+                               balance_recon=[r.to_dict() for r in recon],
+                               tx_matches=[m.to_dict() for m in matches],
+                               funding=[f.to_dict() for f in funding], documents=[d.to_dict() for d in docs],
+                               assertions=True))
 print(f"\nEvidence log: {log_path}\nWorkpaper:    {os.path.join(OUT, 'workpaper.md')}")

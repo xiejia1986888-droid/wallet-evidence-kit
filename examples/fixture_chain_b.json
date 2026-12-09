@@ -1,0 +1,86 @@
+{
+ "name": "second provider (fictional)",
+ "note": "Same pretend chain as fixture_chain.json, as a second, independent provider would report it.",
+ "blocks": [
+  {
+   "number": 24000000,
+   "hash": "0x72aafd678815e17a3b988dd665e98540f6c0670829b49cc6e80e9872814b9eca",
+   "timestamp": 1798761544
+  },
+  {
+   "number": 24000001,
+   "hash": "0x005fa33700691ef80c26b8b2cc77aef260be3ca0bf9d7609a2b33927f8a2a503",
+   "timestamp": 1798761556
+  },
+  {
+   "number": 24000002,
+   "hash": "0x725793253b2d0477a36e91b4b93c5555f7fc5c599b2d9ac1533c877c09758227",
+   "timestamp": 1798761568
+  },
+  {
+   "number": 24000003,
+   "hash": "0x57d67d2cc1150aece6d54d495cbf1c0263400fde24ef2dde23ff421de9abcc2c",
+   "timestamp": 1798761580
+  },
+  {
+   "number": 24000004,
+   "hash": "0x244f6cf9ca5e07f6ba14d9a419515317444ff8b11a80934aed9f862c7b5d9555",
+   "timestamp": 1798761592
+  },
+  {
+   "number": 24000005,
+   "hash": "0xfd2587f18220e623549030e03ec3cf134d17217121d622c9f565ec14c7a8a5e3",
+   "timestamp": 1798761604
+  },
+  {
+   "number": 24000006,
+   "hash": "0x6d656b644de7605c603ec24c790b2458a70f8c420d98f1ed52330f0f80ac374d",
+   "timestamp": 1798761616
+  },
+  {
+   "number": 24000007,
+   "hash": "0xb7edebba594cb62a9ea90673713fb5fbbc05396b9a183fdaa969f2de8c14a61b",
+   "timestamp": 1798761628
+  },
+  {
+   "number": 24000008,
+   "hash": "0x1d497e69ac9f2332a5ba6d8b27826db2ed2ceb0f5ea2338277f9132a5e0d610b",
+   "timestamp": 1798761640
+  },
+  {
+   "number": 24000009,
+   "hash": "0x86a484a45413fc585450583fe3a64cb20ad70a5778153f0f47f19fe820469d69",
+   "timestamp": 1798761652
+  },
+  {
+   "number": 24000010,
+   "hash": "0xd36373336ee3d0d015f409bbd16674a9171199f3fc47c2508ac6ae64e88162fb",
+   "timestamp": 1798761664
+  }
+ ],
+ "balances": {
+  "24000000": {
+   "0x656bd458aede2e5a2b5ac83ac6b99d7fdbc9250f": {
+    "ETH": "12500000000000000000",
+    "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "250000000000"
+   },
+   "0xe853702970b859eda7c9dfcd37fe8ff730efcce8": {
+    "ETH": "3000000000000000000",
+    "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "0"
+   }
+  },
+  "24000005": {
+   "0x656bd458aede2e5a2b5ac83ac6b99d7fdbc9250f": {
+    "ETH": "12500000000000000000",
+    "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "1250000000000"
+   },
+   "0xe853702970b859eda7c9dfcd37fe8ff730efcce8": {
+    "ETH": "3000000000000000000",
+    "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "0"
+   }
+  }
+ },
+ "decimals": {
+  "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": 6
+ }
+}

@@ -45,24 +45,34 @@ class BalanceLine:
         return asdict(self)
 
 
-def read_balances(source, wallets, period_end, tz="UTC", tokens=("USDC",), token_map=None):
-    """Return one BalanceLine per wallet and asset (ETH plus each token)."""
+def balances_at_block(source, wallets, blk, tokens=("USDC",), token_map=None, cutoff_local=""):
+    """Read ETH and token balances for each wallet at one given block."""
     token_map = {**TOKENS, **(token_map or {})}
-    cutoff = period_end_timestamp(period_end, tz)
-    blk = find_block_at(source, cutoff)
     block_time = datetime.fromtimestamp(blk["timestamp"], timezone.utc).isoformat()
-    cutoff_local = f"{period_end} 23:59:59 {tz}"
-
     lines = []
     for w in wallets:
         w = to_checksum_address(w)
         wei = source.eth_balance(w, blk["number"])
-        lines.append(BalanceLine(w, "ETH", str(Decimal(wei) / Decimal(10) ** 18), wei, 18,
+        lines.append(BalanceLine(w, "ETH", _fmt(Decimal(wei) / Decimal(10) ** 18), wei, 18,
                                  blk["number"], blk["hash"], block_time, cutoff_local, source.label))
         for sym in tokens:
             addr = token_map[sym]
             dec = source.token_decimals(addr, blk["number"])
             units = source.token_balance(addr, w, blk["number"])
-            lines.append(BalanceLine(w, sym, str(Decimal(units) / Decimal(10) ** dec), units, dec,
+            lines.append(BalanceLine(w, sym, _fmt(Decimal(units) / Decimal(10) ** dec), units, dec,
                                      blk["number"], blk["hash"], block_time, cutoff_local, source.label))
+    return lines
+
+
+def _fmt(d):
+    """Plain decimal text without trailing zeros, e.g. 12.5 not 12.500000000000000000."""
+    s = format(d.normalize(), "f")
+    return s
+
+
+def read_balances(source, wallets, period_end, tz="UTC", tokens=("USDC",), token_map=None):
+    """Return the cut-off block and one BalanceLine per wallet and asset (ETH plus each token)."""
+    cutoff = period_end_timestamp(period_end, tz)
+    blk = find_block_at(source, cutoff)
+    lines = balances_at_block(source, wallets, blk, tokens, token_map, f"{period_end} 23:59:59 {tz}")
     return blk, lines

@@ -1,6 +1,6 @@
 {
  "name": "demo chain (fictional)",
- "note": "Made-up blocks around 31 Dec 2026 23:59:59 UTC. A 1,000,000 USDC deposit lands in the first block AFTER the cut-off, so it must not count.",
+ "note": "Made-up blocks around 31 Dec 2026 23:59:59 UTC. A 1,000,000 USDC deposit lands in the first block AFTER the cut-off, so it must not count. The transfers list is the made-up history for 2026. Gas fees are left out to keep the numbers simple.",
  "blocks": [
   {
    "number": 24000000,
@@ -82,5 +82,79 @@
  },
  "decimals": {
   "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": 6
- }
+ },
+ "transfers": [
+  {
+   "tx_hash": "0x9920a75f393e5f18c807fd2de21449def340d86e3d06544ade1d40d71b2ff281",
+   "block": 21612679,
+   "time": "2026-02-03T10:15:00+00:00",
+   "asset": "ETH",
+   "from": "0xcbb53e6786801aC0FC1C284BBF19dD9Dc2ed96d0",
+   "to": "0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f",
+   "amount": "10"
+  },
+  {
+   "tx_hash": "0x8ff9ecdc6da7b34053a4fd4d86da5aa6446daa048a9c9f8ea7640cf11708ad44",
+   "block": 21900304,
+   "time": "2026-03-15T09:00:00+00:00",
+   "asset": "USDC",
+   "from": "0xcbb53e6786801aC0FC1C284BBF19dD9Dc2ed96d0",
+   "to": "0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f",
+   "amount": "250000"
+  },
+  {
+   "tx_hash": "0x7d45c9d1760efe1077a9217e71a9849cf406d55e5c8915a8ead6c8ecc053f7be",
+   "block": 22602754,
+   "time": "2026-06-20T22:30:00+00:00",
+   "asset": "ETH",
+   "from": "0xC7Be8c8166b4895567898EE6A82e4131cEE33cef",
+   "to": "0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f",
+   "amount": "5"
+  },
+  {
+   "tx_hash": "0x85d5edf9f236df86c41cdb2af6e46044bb15f3c6f217b44be53e64be99f1e886",
+   "block": 22902004,
+   "time": "2026-08-01T12:00:00+00:00",
+   "asset": "USDC",
+   "from": "0x285AE4E24bB5c14a8610BCD49c3d8D83fc86065A",
+   "to": "0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f",
+   "amount": "100000"
+  },
+  {
+   "tx_hash": "0xe6116e663969486b043a2090ddd4d7f13c2039ee6e72fca5a04f590605f3bd6a",
+   "block": 22908004,
+   "time": "2026-08-02T08:00:00+00:00",
+   "asset": "USDC",
+   "from": "0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f",
+   "to": "0x4981ab6d6e2BB7f1EF6bbA8b6B2186D19f03EDB2",
+   "amount": "100000"
+  },
+  {
+   "tx_hash": "0xf74ba2173c75bdbc11a4559365de7cc41fd49c98fa2fb0997c37f9db07537c1b",
+   "block": 23191429,
+   "time": "2026-09-10T16:45:00+00:00",
+   "asset": "ETH",
+   "from": "0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f",
+   "to": "0x77Ef735B8a303B1bE5b190f29a3065D02eACedAa",
+   "amount": "2.5"
+  },
+  {
+   "tx_hash": "0x9e5b865e58be866aea260b1e9cbc6caac1f26deb617667678c64ea3eb1e61cb9",
+   "block": 23991104,
+   "time": "2026-12-30T18:20:00+00:00",
+   "asset": "ETH",
+   "from": "0x765353972F6456d658d4c8c5b4b7C3D2CF2E9A42",
+   "to": "0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8",
+   "amount": "3"
+  },
+  {
+   "tx_hash": "0x44fa07659e008684d670a669b92f146982234940dc39f33ac6869aaf6204c0a0",
+   "block": 24000005,
+   "time": "2027-01-01T00:00:04+00:00",
+   "asset": "USDC",
+   "from": "0xe20Cb0Cb6c99d211149B08736674007dF0E3D7f5",
+   "to": "0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f",
+   "amount": "1000000"
+  }
+ ]
 }
