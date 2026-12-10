@@ -51,7 +51,7 @@ def _short(a):
 
 
 def workpaper_markdown(entries, title="Wallet control workpaper", balances=None, cross_check=None,
-                       balance_recon=None, tx_matches=None, rollforward=None, funding=None, documents=None,
+                       balance_recon=None, tx_matches=None, client_list=None, rollforward=None, funding=None, documents=None,
                        assertions=False):
     """Build one workpaper. Every section is optional except the evidence log."""
     lines = [f"# {title}", "", "## Evidence log", ""]
@@ -102,6 +102,23 @@ def workpaper_markdown(entries, title="Wallet control workpaper", balances=None,
                           _short(m["wallet"]), m["asset"], m["direction"], m["on_chain_amount"],
                           m["ledger_amount"], m["on_chain_time"], m["ledger_date"], _short(m["tx_hash"]),
                           m["reference"], _short(m["counterparty"])] for m in tx_matches])
+
+    if client_list:
+        fc, rows = client_list["file_check"], client_list["matches"]
+        counts = {}
+        for m in rows:
+            counts[m["status"]] = counts.get(m["status"], 0) + 1
+        lines += ["", "## Step 4b-: the client's own transfer list, tested against the chain", "",
+                  f"Client file: {fc['lines']} lines, {fc['first_time']} to {fc['last_time']}. "
+                  + "; ".join(f"{k}: {v}" for k, v in counts.items()) + ".", ""]
+        lines += [f"- {n} **to sign**" for n in fc["notes"]]
+        if fc["notes"]:
+            lines.append("")
+        lines += _table(["Status", "Wallet", "Asset", "In/out", "Chain", "Client", "Chain lines", "Client lines",
+                         "Tx hash", "Note"],
+                        [[m["status"] if m["status"] == "Matched" else f"**{m['status']}**", _short(m["wallet"]),
+                          m["asset"], m["direction"], m["chain_amount"], m["client_amount"], m["chain_lines"],
+                          m["client_lines"], _short(m["tx_hash"]), m["note"]] for m in rows])
 
     if rollforward:
         r0 = rollforward[0]

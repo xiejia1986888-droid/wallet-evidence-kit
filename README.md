@@ -12,10 +12,11 @@ Every step writes a line to an evidence log, so each result can be traced:
 what was done, where the evidence came from, when, and which steps a person
 still has to sign off.
 
-**Status:** version 0.5. All steps work with test data: control, surprise
+**Status:** version 0.6. All steps work with test data: control, surprise
 tests, period-end balances from two sources, reconciliation (closing balances
-and the whole year), a rollforward that proves the transfer list is complete,
-and evidence that links each wallet to the entity.
+and the whole year), a test of the client's own transfer list against the
+chain, a rollforward that proves the transfer list is complete, and evidence
+that links each wallet to the entity.
 Ethereum only for now. First run against real nodes done on 9 December 2026:
 see [docs/real-node-trial.md](docs/real-node-trial.md).
 
@@ -38,6 +39,11 @@ see [docs/real-node-trial.md](docs/real-node-trial.md).
   the ledger, and so is every transfer in the year. Money that came in and
   went straight out with nothing booked shows up here, even when the closing
   balance agrees.
+- **What the client's own list leaves out.** Clients often hand over a list
+  of transfers from their accounting software. The tool tests it against the
+  auditor's own list read from the chain: lines left out, lines that are not
+  on chain at all, different amounts or counterparties, merged lines, and
+  time-zone shifts.
 - **A complete list of transfers.** Opening balance + money in − money out −
   fees must equal the closing balance, all read from the chain. If a
   transfer is missing from the list, this does not add up. (A transfer
@@ -79,6 +85,7 @@ contracts and your own judgement.
 | 3+ Two sources | Read the same cut-off from a second, independent provider. Block, hash and balances must all agree. | Done |
 | 4a Closing balances | Compare on-chain balances with the ledger (CSV) and list differences. | Done |
 | 4b The year | Match every transfer in the year to a ledger entry: by transaction hash, or by amount and date when the ledger has no hash. List what is only on the chain and what is only in the books. | Done |
+| 4b- Client's list | Test the client's own transfer export against the chain list: file checks (period covered, wallets covered, repeats, missing hashes), then line by line. | Done |
 | 4b+ Rollforward | Opening balance (last block before the period) + money in - money out - fees = closing balance? Proves the transfer list used in 4b is complete. | Done |
 | Link | Trace where each wallet's money came from, against a list of accounts already known to be the entity's. Judge documents that name the address by their date. | Done |
 | 5 Workpaper | One workpaper from the evidence log, with a "to sign" mark on every step that needs a reviewer, and the assertion table below. | Done |
@@ -96,6 +103,7 @@ into a result than it holds. It is also printed at the end of every workpaper.
 | 3+ Two sources | Makes step 3 reliable | No | No | Makes step 3 reliable | No |
 | 4a Closing balances | No | No | Partly: listed wallets only | Yes: books agree with chain | No |
 | 4b Year, transfer by transfer | No | Partly: history fits the entity's books | Partly: every transfer of listed wallets is booked | Yes | No |
+| 4b- Client's own list | No | No | Tests the client's list: what it left out (or made up) compared with the chain | Tests the client's list | No |
 | 4b+ Rollforward | No | No | Makes step 4b reliable: no transfer of a listed wallet is missing from the list | Makes step 4b reliable | No |
 | Link: funding trace | No | Partly: money came from the entity's own accounts | No | No | No |
 | Link: dated documents | No | Partly: entity named this address before period end | No | No | No |
@@ -126,6 +134,11 @@ find all of them:
 - a vendor payment of 2.5 ETH booked as 2.05 ETH (closing balance off by 0.45);
 - 100,000 USDC in and out in August with nothing booked. The closing balance
   still agrees, so only the year match catches it;
+- a client transfer list (exported from accounting software, in local time,
+  with its own column names) that leaves out the August pair, adds a
+  50,000 USDC deposit that never happened, books the 2.5 ETH payment as 2.05,
+  splits one transfer into two lines, and names the exchange as the source
+  of the 30 December deposit;
 - an ETH history export with one line missing (5 ETH received in June). The
   rollforward catches it: the chain holds 5 ETH more than the list explains;
 - a wallet first funded two days before year end from an unknown address,
@@ -176,6 +189,12 @@ python -m wek transactions --wallets 0x... --transfers token_transfers.csv \
     --transfers eth_history_export.csv --period-start 2026-01-01 --period-end 2026-12-31 \
     --ledger ledger_transactions.csv --by "Audit team" --log evidence.jsonl
 
+python -m wek clientlist --wallets 0x... --transfers token_transfers.csv \
+    --client client_export.csv --client-tz America/Cayman \
+    --map "tx_hash=Transaction Hash,time=Date (Local),asset=Currency,from=From Address,to=To Address,amount=Quantity" \
+    --asset-map "USD Coin=USDC" --period-start 2026-01-01 --period-end 2026-12-31 \
+    --by "Audit team" --log evidence.jsonl
+
 python -m wek rollforward --source https://NODE-A-URL --wallets 0x... \
     --transfers token_transfers.csv --transfers eth_history_export.csv \
     --period-start 2026-01-01 --period-end 2026-12-31 --tokens USDC \
@@ -198,6 +217,7 @@ File formats (CSV, one header row):
 | Ledger transactions | `date, wallet, asset, direction, amount, tx_hash, reference` (`direction` is `in` or `out`; `tx_hash` may be blank) |
 | Transfers | `tx_hash, block, time, asset, from, to, amount`, and optionally `fee` (the ETH fee the sender paid for that transaction) |
 | Known accounts | `address, description, evidence` |
+| Client's own transfer list | Any CSV. Name its columns with `--map` (needs a hash, time, asset, from, to and amount column). Times without a zone are read in `--client-tz`. |
 
 ### Surprise tests
 
@@ -269,6 +289,11 @@ The code is the easy part. These rules are what make the result worth trusting.
 - **Build the known-accounts list from your own evidence**, not from the
   entity's say-so: an exchange statement you confirmed directly, a wallet that
   passed your own signature test. Otherwise the funding trace proves nothing.
+- **Ask for the client's export with clear settings:** all wallets, all
+  assets, the whole period, one line per transfer (not totals), with the
+  transaction hash and times in UTC. Watch it being exported, or keep a
+  screenshot of the settings. Then test it against your own chain list.
+  Never use it as the base.
 - **A match is not the end.** A transfer can match the books and still be a
   problem. In the demo, the books call a deposit "from our exchange account",
   but it came from an unknown address. Read the counterparty column.

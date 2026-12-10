@@ -22,6 +22,7 @@ from wek.balance import read_balances  # noqa: E402
 from wek.chain import FixtureSource  # noqa: E402
 from wek.crosscheck import cross_check  # noqa: E402
 from wek.link import check_document, load_known_accounts, trace_funding  # noqa: E402
+from wek.clientlist import check_client_file, compare_lists, load_client_list, parse_map  # noqa: E402
 from wek.rollforward import rollforward  # noqa: E402
 from wek.reconcile import (load_ledger_balances, load_ledger_transactions, reconcile_balances,  # noqa: E402
                            reconcile_transactions, summarise)
@@ -133,6 +134,25 @@ for k, v in summarise(matches).items():
 print("  The USDC balance agrees at year end, yet 100,000 USDC came in and went out in August"
       " with nothing in the books. Only the full-year match shows it.")
 
+print("\nStep 4b-: the client's own transfer list, tested against the chain")
+CLIENT_MAP = parse_map("tx_hash=Transaction Hash,time=Date (Local),asset=Currency,from=From Address,"
+                       "to=To Address,amount=Quantity")
+client = load_client_list(os.path.join(HERE, "client_transfer_list.csv"), CLIENT_MAP, "America/Cayman",
+                          parse_map("USD Coin=USDC"), "Client export from accounting software")
+fcheck = check_client_file(client, WALLETS, PERIOD_START, PERIOD_END, TZ, chain=transfers)
+list_check = compare_lists(transfers, client, WALLETS, PERIOD_START, PERIOD_END, TZ)
+log.add("4b- Client list: file checks", "all listed", "; ".join(fcheck.notes) or "No problems found",
+        "Client export from accounting software", AUDITOR, needs_review=bool(fcheck.notes), details=fcheck.to_dict())
+for r in list_check:
+    if r.status != "Matched":
+        log.add("4b- Client list vs chain", r.wallet, f"{r.status}: {r.chain_amount or r.client_amount} {r.asset}"
+                f" {r.direction}", "Chain transfer list vs client file", AUDITOR, needs_review=True, details=r.to_dict())
+for r in list_check:
+    print(f"  {r.status:<26} {r.wallet[:10]}...  {r.asset:<4} {r.direction:<3} chain {r.chain_amount or '-':>7}"
+          f"  client {r.client_amount or '-':>7}")
+print("  The client's list left out the August 100,000 USDC in and out, added a 50,000 USDC deposit that"
+      " never happened, and calls the 30 December deposit a transfer from the exchange.")
+
 print("\nStep 4b+: rollforward. Is the transfer list itself complete?")
 rf_open, rf_close, roll = rollforward(source, WALLETS, transfers, PERIOD_START, PERIOD_END, TZ, tokens=("USDC",))
 print(f"  Opening block {rf_open['number']} (31 Dec 2025), closing block {rf_close['number']}.")
@@ -181,6 +201,8 @@ with open(os.path.join(OUT, "workpaper.md"), "w", encoding="utf-8") as f:
                                balances=[ln.to_dict() for ln in lines], cross_check=cc.to_dict(),
                                balance_recon=[r.to_dict() for r in recon],
                                tx_matches=[m.to_dict() for m in matches],
+                               client_list={"file_check": fcheck.to_dict(),
+                                            "matches": [r.to_dict() for r in list_check]},
                                rollforward=[r.to_dict() for r in roll],
                                funding=[f.to_dict() for f in funding], documents=[d.to_dict() for d in docs],
                                assertions=True))

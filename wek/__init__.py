@@ -1,3 +1,3 @@
 """wallet-evidence-kit: wallet control and year-end balance evidence for crypto audits."""
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"

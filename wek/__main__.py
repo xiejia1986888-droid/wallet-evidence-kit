@@ -20,6 +20,8 @@ from .balance import read_balances
 from .chain import FixtureSource, RpcError, RpcSource
 from .crosscheck import cross_check
 from .link import check_document, load_known_accounts, trace_funding
+from .clientlist import check_client_file, compare_lists, load_client_list, parse_map
+from .clientlist import summarise as summarise_list
 from .rollforward import rollforward
 from .reconcile import (load_ledger_balances, load_ledger_transactions, reconcile_balances,
                         reconcile_transactions, summarise)
@@ -180,6 +182,31 @@ def cmd_transactions(a):
     return 0
 
 
+def cmd_clientlist(a):
+    chain = _load_transfers(a)
+    client = load_client_list(a.client, parse_map(a.map), a.client_tz, parse_map(a.asset_map))
+    wallets = _wallets(a.wallets)
+    fc = check_client_file(client, wallets, a.period_start, a.period_end, a.tz, chain=chain)
+    res = compare_lists(chain, client, wallets, a.period_start, a.period_end, a.tz)
+    _write_csv(a.out, [r.to_dict() for r in res])
+    counts = summarise_list(res)
+    if a.log:
+        log = EvidenceLog(a.log)
+        log.add("4b- Client list: file checks", "all listed", "; ".join(fc.notes) or "No problems found",
+                f"Client file {a.client}", a.by, needs_review=bool(fc.notes), details=fc.to_dict())
+        for r in res:
+            if r.status != "Matched":
+                log.add("4b- Client list vs chain", r.wallet, f"{r.status}: {r.chain_amount or r.client_amount} "
+                        f"{r.asset} {r.direction}", "Chain transfer list vs client file", a.by, needs_review=True,
+                        details=r.to_dict())
+    print(f"Client file: {fc.lines} lines, {fc.first_time} to {fc.last_time}.")
+    for n in fc.notes:
+        print(f"  ! {n}")
+    for k, v in counts.items():
+        print(f"{v:>4}  {k}")
+    return 0
+
+
 def cmd_rollforward(a):
     tokens = tuple(t.strip().upper() for t in a.tokens.split(",") if t.strip())
     source = _source(a.source)
@@ -332,6 +359,15 @@ def main(argv=None):
     t.add_argument("--date-window", type=int, default=3, help="days allowed between chain and ledger dates")
     t.add_argument("--out", default="transaction_match.csv")
     t.set_defaults(func=cmd_transactions)
+
+    cl = sub.add_parser("clientlist", help="step 4b-: test the client's own transfer list against the chain")
+    add_period(cl)
+    cl.add_argument("--client", required=True, help="the client's export (CSV)")
+    cl.add_argument("--map", default="", help='column map, e.g. "tx_hash=Txhash,time=Date (UTC),amount=Value"')
+    cl.add_argument("--client-tz", default="UTC", help="time zone of the client's times when they carry none")
+    cl.add_argument("--asset-map", default="", help='e.g. "USD Coin=USDC"')
+    cl.add_argument("--out", default="client_list_check.csv")
+    cl.set_defaults(func=cmd_clientlist)
 
     rf = sub.add_parser("rollforward", help="step 4b+: does the transfer list explain the whole change in balance?")
     add_period(rf)
