@@ -12,9 +12,10 @@ Every step writes a line to an evidence log, so each result can be traced:
 what was done, where the evidence came from, when, and which steps a person
 still has to sign off.
 
-**Status:** version 0.4.1. All steps work with test data: control, surprise
+**Status:** version 0.5. All steps work with test data: control, surprise
 tests, period-end balances from two sources, reconciliation (closing balances
-and the whole year), and evidence that links each wallet to the entity.
+and the whole year), a rollforward that proves the transfer list is complete,
+and evidence that links each wallet to the entity.
 Ethereum only for now. First run against real nodes done on 9 December 2026:
 see [docs/real-node-trial.md](docs/real-node-trial.md).
 
@@ -37,6 +38,10 @@ see [docs/real-node-trial.md](docs/real-node-trial.md).
   the ledger, and so is every transfer in the year. Money that came in and
   went straight out with nothing booked shows up here, even when the closing
   balance agrees.
+- **A complete list of transfers.** Opening balance + money in − money out −
+  fees must equal the closing balance, all read from the chain. If a
+  transfer is missing from the list, this does not add up. (A transfer
+  missing from the list could never be flagged as missing from the books.)
 - **Signs that the wallet is really the entity's.** Where the money came from
   (the entity's own exchange account or other verified wallets, or unknown
   addresses just before year end), and whether a document dated before the
@@ -74,6 +79,7 @@ contracts and your own judgement.
 | 3+ Two sources | Read the same cut-off from a second, independent provider. Block, hash and balances must all agree. | Done |
 | 4a Closing balances | Compare on-chain balances with the ledger (CSV) and list differences. | Done |
 | 4b The year | Match every transfer in the year to a ledger entry: by transaction hash, or by amount and date when the ledger has no hash. List what is only on the chain and what is only in the books. | Done |
+| 4b+ Rollforward | Opening balance (last block before the period) + money in - money out - fees = closing balance? Proves the transfer list used in 4b is complete. | Done |
 | Link | Trace where each wallet's money came from, against a list of accounts already known to be the entity's. Judge documents that name the address by their date. | Done |
 | 5 Workpaper | One workpaper from the evidence log, with a "to sign" mark on every step that needs a reviewer, and the assertion table below. | Done |
 
@@ -90,6 +96,7 @@ into a result than it holds. It is also printed at the end of every workpaper.
 | 3+ Two sources | Makes step 3 reliable | No | No | Makes step 3 reliable | No |
 | 4a Closing balances | No | No | Partly: listed wallets only | Yes: books agree with chain | No |
 | 4b Year, transfer by transfer | No | Partly: history fits the entity's books | Partly: every transfer of listed wallets is booked | Yes | No |
+| 4b+ Rollforward | No | No | Makes step 4b reliable: no transfer of a listed wallet is missing from the list | Makes step 4b reliable | No |
 | Link: funding trace | No | Partly: money came from the entity's own accounts | No | No | No |
 | Link: dated documents | No | Partly: entity named this address before period end | No | No | No |
 
@@ -119,6 +126,8 @@ find all of them:
 - a vendor payment of 2.5 ETH booked as 2.05 ETH (closing balance off by 0.45);
 - 100,000 USDC in and out in August with nothing booked. The closing balance
   still agrees, so only the year match catches it;
+- an ETH history export with one line missing (5 ETH received in June). The
+  rollforward catches it: the chain holds 5 ETH more than the list explains;
 - a wallet first funded two days before year end from an unknown address,
   although the books call it a transfer from the entity's exchange account.
   The amounts match, so only the funding trace catches it;
@@ -167,6 +176,11 @@ python -m wek transactions --wallets 0x... --transfers token_transfers.csv \
     --transfers eth_history_export.csv --period-start 2026-01-01 --period-end 2026-12-31 \
     --ledger ledger_transactions.csv --by "Audit team" --log evidence.jsonl
 
+python -m wek rollforward --source https://NODE-A-URL --wallets 0x... \
+    --transfers token_transfers.csv --transfers eth_history_export.csv \
+    --period-start 2026-01-01 --period-end 2026-12-31 --tokens USDC \
+    --by "Audit team" --log evidence.jsonl
+
 python -m wek funding --wallets 0x... --transfers token_transfers.csv \
     --transfers eth_history_export.csv --period-start 2026-01-01 --period-end 2026-12-31 \
     --known known_accounts.csv --by "Audit team" --log evidence.jsonl
@@ -182,7 +196,7 @@ File formats (CSV, one header row):
 | --- | --- |
 | Ledger balances | `wallet, asset, ledger_balance` |
 | Ledger transactions | `date, wallet, asset, direction, amount, tx_hash, reference` (`direction` is `in` or `out`; `tx_hash` may be blank) |
-| Transfers | `tx_hash, block, time, asset, from, to, amount` |
+| Transfers | `tx_hash, block, time, asset, from, to, amount`, and optionally `fee` (the ETH fee the sender paid for that transaction) |
 | Known accounts | `address, description, evidence` |
 
 ### Surprise tests
@@ -232,7 +246,11 @@ to the books.
 - ETH transfers cannot be searched on a plain node. Export the wallet's
   history from a block explorer as CSV and pass it with `--transfers`. Treat
   it as a third-party report: note where and when you got it, and check a few
-  lines against the chain.
+  lines against the chain. The rollforward then tests the whole export.
+- For ETH to roll forward, the export must include the fees the wallet paid
+  (a `fee` column) and ETH sent to it by contracts ("internal transactions"),
+  which explorers usually list separately. If the list has no ETH at all, the
+  rollforward marks ETH "Not tested" rather than failing it.
 - Tried on the real network with two free plans from different companies.
   Please report any problem you find with other providers.
 

@@ -20,6 +20,7 @@ from .balance import read_balances
 from .chain import FixtureSource, RpcError, RpcSource
 from .crosscheck import cross_check
 from .link import check_document, load_known_accounts, trace_funding
+from .rollforward import rollforward
 from .reconcile import (load_ledger_balances, load_ledger_transactions, reconcile_balances,
                         reconcile_transactions, summarise)
 from .transfers import (load_transfers_csv, moves_for_wallet, transfers_from_fixture,
@@ -179,6 +180,27 @@ def cmd_transactions(a):
     return 0
 
 
+def cmd_rollforward(a):
+    tokens = tuple(t.strip().upper() for t in a.tokens.split(",") if t.strip())
+    source = _source(a.source)
+    open_blk, close_blk, res = rollforward(source, _wallets(a.wallets), _load_transfers(a), a.period_start,
+                                           a.period_end, a.tz, tokens)
+    rows = [r.to_dict() for r in res]
+    _write_csv(a.out, rows)
+    if a.log:
+        log = EvidenceLog(a.log)
+        for r in res:
+            log.add("4b+ Rollforward", r.wallet, f"{r.status}: difference {r.difference} {r.asset}",
+                    f"{source.label} (balances) + transfer list", a.by,
+                    needs_review=r.status != "Rolls forward", details=r.to_dict())
+    print(f"Opening block {open_blk['number']}, closing block {close_blk['number']}.")
+    for r in res:
+        print(f"  {r.wallet[:10]}...  {r.asset:<5} {r.opening} + {r.money_in} - {r.money_out}"
+              f"{' - fees ' + r.fees if r.fees != '0' else ''} = {r.expected_closing};"
+              f" chain {r.closing}  {r.status}")
+    return 0
+
+
 def cmd_funding(a):
     transfers = _load_transfers(a)
     known = load_known_accounts(a.known)
@@ -310,6 +332,13 @@ def main(argv=None):
     t.add_argument("--date-window", type=int, default=3, help="days allowed between chain and ledger dates")
     t.add_argument("--out", default="transaction_match.csv")
     t.set_defaults(func=cmd_transactions)
+
+    rf = sub.add_parser("rollforward", help="step 4b+: does the transfer list explain the whole change in balance?")
+    add_period(rf)
+    rf.add_argument("--source", required=True, help="RPC URL or fixture .json, for opening and closing balances")
+    rf.add_argument("--tokens", default="USDC")
+    rf.add_argument("--out", default="rollforward.csv")
+    rf.set_defaults(func=cmd_rollforward)
 
     fu = sub.add_parser("funding", help="link: where did the money in each wallet come from?")
     add_period(fu)

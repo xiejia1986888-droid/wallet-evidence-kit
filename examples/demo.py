@@ -22,6 +22,7 @@ from wek.balance import read_balances  # noqa: E402
 from wek.chain import FixtureSource  # noqa: E402
 from wek.crosscheck import cross_check  # noqa: E402
 from wek.link import check_document, load_known_accounts, trace_funding  # noqa: E402
+from wek.rollforward import rollforward  # noqa: E402
 from wek.reconcile import (load_ledger_balances, load_ledger_transactions, reconcile_balances,  # noqa: E402
                            reconcile_transactions, summarise)
 from wek.transfers import moves_for_wallet, transfers_from_fixture  # noqa: E402
@@ -132,6 +133,30 @@ for k, v in summarise(matches).items():
 print("  The USDC balance agrees at year end, yet 100,000 USDC came in and went out in August"
       " with nothing in the books. Only the full-year match shows it.")
 
+print("\nStep 4b+: rollforward. Is the transfer list itself complete?")
+rf_open, rf_close, roll = rollforward(source, WALLETS, transfers, PERIOD_START, PERIOD_END, TZ, tokens=("USDC",))
+print(f"  Opening block {rf_open['number']} (31 Dec 2025), closing block {rf_close['number']}.")
+for r in roll:
+    print(f"  {r.wallet[:10]}...  {r.asset:<5} {r.opening} + {r.money_in} - {r.money_out} = {r.expected_closing};"
+          f" chain {r.closing}  {r.status}")
+# Planted problem: an ETH history export that left out the 5 ETH received on 20 June.
+partial = [t for t in transfers if not (t.asset == "ETH" and t.amount == "5")]
+_, _, roll_bad = rollforward(source, WALLETS, partial, PERIOD_START, PERIOD_END, TZ, tokens=("USDC",))
+bad = [r for r in roll_bad if r.status != "Rolls forward"]
+for r in bad:
+    print(f"  With an export missing one line: {r.wallet[:10]}...  {r.asset} {r.status}, chain holds"
+          f" {r.difference} more. {r.note}")
+for r in bad:   # the first try, with the incomplete export
+    log.add("4b+ Rollforward", r.wallet, f"{r.status}: difference {r.difference} {r.asset}"
+            " (first ETH export, one line missing; asked for a new export)",
+            f"{source.label} (balances) + transfer list", AUDITOR, needs_review=True, details=r.to_dict())
+for r in roll:  # the second try, with the complete list
+    log.add("4b+ Rollforward", r.wallet, f"{r.status}: difference {r.difference} {r.asset}",
+            f"{source.label} (balances) + transfer list", AUDITOR, needs_review=r.status != "Rolls forward",
+            details=r.to_dict())
+print("  A transfer missing from the list can never be flagged as missing from the books."
+      " The rollforward catches it.")
+
 print("\nLinking the wallets to the entity")
 known = load_known_accounts(os.path.join(HERE, "known_accounts.csv"))
 funding = []
@@ -156,6 +181,7 @@ with open(os.path.join(OUT, "workpaper.md"), "w", encoding="utf-8") as f:
                                balances=[ln.to_dict() for ln in lines], cross_check=cc.to_dict(),
                                balance_recon=[r.to_dict() for r in recon],
                                tx_matches=[m.to_dict() for m in matches],
+                               rollforward=[r.to_dict() for r in roll],
                                funding=[f.to_dict() for f in funding], documents=[d.to_dict() for d in docs],
                                assertions=True))
 print(f"\nEvidence log: {log_path}\nWorkpaper:    {os.path.join(OUT, 'workpaper.md')}")

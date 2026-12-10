@@ -1,6 +1,6 @@
 {
  "name": "demo chain (fictional)",
- "note": "Made-up blocks around 31 Dec 2026 23:59:59 UTC. A 1,000,000 USDC deposit lands in the first block AFTER the cut-off, so it must not count. The transfers list is the made-up history for 2026. Gas fees are left out to keep the numbers simple.",
+ "note": "Made-up blocks around 31 Dec 2026 23:59:59 UTC. A 1,000,000 USDC deposit lands in the first block AFTER the cut-off, so it must not count. The transfers list is the made-up history for 2026. Gas fees are left out to keep the numbers simple. Block 21525000 is the last block of 2025, for the opening balances in the rollforward; all demo wallets were empty then.",
  "blocks": [
   {
    "number": 24000000,
@@ -56,6 +56,11 @@
    "number": 24000010,
    "hash": "0xd36373336ee3d0d015f409bbd16674a9171199f3fc47c2508ac6ae64e88162fb",
    "timestamp": 1798761664
+  },
+  {
+   "number": 21525000,
+   "hash": "0xbe83c4e37a8cb7d863fbfa11948afa833618705bbd1f5f28860e6923eebca62c",
+   "timestamp": 1767225599
   }
  ],
  "balances": {

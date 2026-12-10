@@ -51,7 +51,7 @@ def _short(a):
 
 
 def workpaper_markdown(entries, title="Wallet control workpaper", balances=None, cross_check=None,
-                       balance_recon=None, tx_matches=None, funding=None, documents=None,
+                       balance_recon=None, tx_matches=None, rollforward=None, funding=None, documents=None,
                        assertions=False):
     """Build one workpaper. Every section is optional except the evidence log."""
     lines = [f"# {title}", "", "## Evidence log", ""]
@@ -102,6 +102,23 @@ def workpaper_markdown(entries, title="Wallet control workpaper", balances=None,
                           _short(m["wallet"]), m["asset"], m["direction"], m["on_chain_amount"],
                           m["ledger_amount"], m["on_chain_time"], m["ledger_date"], _short(m["tx_hash"]),
                           m["reference"], _short(m["counterparty"])] for m in tx_matches])
+
+    if rollforward:
+        r0 = rollforward[0]
+        lines += ["", "## Step 4b+: rollforward, is the transfer list complete?", "",
+                  f"Opening balance at block {r0['opening_block']}, closing balance at block "
+                  f"{r0['closing_block']}, both read from the chain. Opening + in - out - fees should equal "
+                  "closing. If it does not, something moved that the transfer list does not show.", ""]
+        lines += _table(["Wallet", "Asset", "Opening", "In", "Out", "Fees", "Expected", "Chain", "Difference",
+                         "Status"],
+                        [[_short(r["wallet"]), r["asset"], r["opening"], r["money_in"], r["money_out"], r["fees"],
+                          r["expected_closing"], r["closing"], r["difference"],
+                          r["status"] if r["status"] == "Rolls forward" else f"**{r['status']}**"]
+                         for r in rollforward])
+        notes = [r for r in rollforward if r["status"] != "Rolls forward"]
+        if notes:
+            lines.append("")
+            lines += [f"- {_short(r['wallet'])} {r['asset']}: {r['note']} **to sign**" for r in notes]
 
     if funding or documents:
         lines += ["", "## Linking the wallet to the entity", ""]

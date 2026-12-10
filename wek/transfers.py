@@ -41,6 +41,7 @@ class Transfer:
     receiver: str
     amount: str
     source: str
+    fee: str = ""   # ETH fee paid by the sender for the whole transaction, if the export gives it
 
     def to_dict(self):
         return asdict(self)
@@ -68,12 +69,18 @@ def _addr(a):
 
 
 def _from_row(r, source):
+    fee = (r.get("fee") or "").strip()
     return Transfer(r["tx_hash"].lower(), int(r.get("block") or 0), r["time"], r["asset"].upper(),
-                    _addr(r["from"]), _addr(r["to"]), _fmt(Decimal(str(r["amount"]))), source)
+                    _addr(r["from"]), _addr(r["to"]), _fmt(Decimal(str(r["amount"]))), source,
+                    _fmt(Decimal(fee)) if fee else "")
 
 
 def load_transfers_csv(path, source_label):
-    """Load an exported transfer list. Columns: tx_hash, block, time, asset, from, to, amount."""
+    """Load an exported transfer list.
+
+    Columns: tx_hash, block, time, asset, from, to, amount, and optionally fee
+    (the ETH fee the sender paid for that transaction).
+    """
     with open(path, newline="", encoding="utf-8") as f:
         return [_from_row(r, source_label) for r in csv.DictReader(f)]
 

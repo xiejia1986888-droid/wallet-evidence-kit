@@ -1,6 +1,6 @@
 # First run against real nodes
 
-Date: 9 December 2026. Version: 0.4.1.
+Date: 9 December 2026. Version: 0.4.1 (follow-up on 10 December, version 0.5).
 
 Until now the kit had only been tested on a pretend chain. This is the first
 run against the real Ethereum network, through two node providers from two
@@ -85,9 +85,19 @@ A real network behaves differently from a pretend one. These came up only here:
    uses it and needs no extra request per block. Reading 1,000 blocks of the
    busy address now takes about two seconds on source A.
 
+## Follow-up, 10 December 2026: the rollforward as a step (version 0.5)
+
+The completeness check above was first done by hand. It is now step 4b+
+(`python -m wek rollforward`). Run again on the same addresses and the same
+USDC transfer list, against each source separately:
+
+| Address | Asset | Opening (block 21,525,890) | In | Out | Closing (block 24,136,052) | Result, both sources |
+| --- | --- | --- | --- | --- | --- | --- |
+| Deposit contract | USDC | 20.1 | 410.933195 | 0 | 431.033195 | Rolls forward |
+| WETH contract | USDC | 6,124.268984 | 36.76174 | 0 | 6,161.030724 | Rolls forward |
+| Both | ETH | | | | | Not tested: no ETH history export was given |
+
 ## Still to do
 
-- A rollforward step in the tool itself (the completeness check above was
-  done by hand for this trial).
 - ETH transfers still need a block-explorer export.
 - A full end-to-end run with a wallet that can sign, and real books.

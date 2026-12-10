@@ -17,6 +17,9 @@ MATRIX = [
     ("4a Closing balances", "No", "No", "Partly: listed wallets only", "Yes: books agree with chain", "No"),
     ("4b Year, transfer by transfer", "No", "Partly: history fits the entity's books",
      "Partly: every transfer of listed wallets is booked", "Yes", "No"),
+    ("4b+ Rollforward", "No", "No",
+     "Makes step 4b reliable: no transfer of a listed wallet is missing from the list", "Makes step 4b reliable",
+     "No"),
     ("Link: funding trace", "No", "Partly: money came from the entity's own accounts", "No", "No", "No"),
     ("Link: dated documents", "No", "Partly: entity named this address before period end", "No", "No", "No"),
 ]
