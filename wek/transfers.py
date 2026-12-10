@@ -85,29 +85,35 @@ def transfers_from_fixture(fixture):
 def transfers_from_rpc(rpc, wallet, from_block, to_block, tokens=("USDC",), token_map=None, chunk=10_000):
     """Token transfers for one wallet, found through Transfer events."""
     token_map = {**TOKENS, **(token_map or {})}
-    out, times = [], {}
+    out, times, seen = [], {}, set()
     for sym in tokens:
         addr = token_map[sym]
         dec = rpc.token_decimals(addr, to_block)
         for log in rpc.token_logs(addr, wallet, from_block, to_block, chunk):
+            # A transfer to oneself shows up in both searches (as sender and as
+            # receiver). Each event has its own place in its transaction (logIndex),
+            # so two equal payments in one transaction are both kept.
+            tx = log["transactionHash"].lower()
+            if "logIndex" in log:
+                key = (tx, int(log["logIndex"], 16))
+            else:   # older nodes may omit logIndex
+                key = (tx, log["topics"][1], log["topics"][2], log["data"])
+            if key in seen:
+                continue
+            seen.add(key)
             n = int(log["blockNumber"], 16)
             if n not in times:
-                ts = rpc.block(n)["timestamp"]
+                # most providers send the block time with each event; ask only if not
+                ts = log.get("blockTimestamp")
+                ts = int(ts, 16) if ts else rpc.block(n)["timestamp"]
                 times[n] = datetime.fromtimestamp(ts, timezone.utc).isoformat()
             out.append(Transfer(
-                log["transactionHash"].lower(), n, times[n], sym,
+                tx, n, times[n], sym,
                 _addr("0x" + log["topics"][1][-40:]), _addr("0x" + log["topics"][2][-40:]),
                 _fmt(Decimal(int(log["data"], 16)) / Decimal(10) ** dec),
                 rpc.label,
             ))
-    # a transfer to oneself appears in both searches; keep it once
-    seen, unique = set(), []
-    for t in out:
-        key = (t.tx_hash, t.asset, t.sender, t.receiver, t.amount)
-        if key not in seen:
-            seen.add(key)
-            unique.append(t)
-    return unique
+    return out
 
 
 def period_bounds_utc(period_start, period_end, tz="UTC"):

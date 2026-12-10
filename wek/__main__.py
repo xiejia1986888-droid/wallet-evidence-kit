@@ -17,7 +17,7 @@ import csv
 from dataclasses import asdict
 
 from .balance import read_balances
-from .chain import FixtureSource, RpcSource
+from .chain import FixtureSource, RpcError, RpcSource
 from .crosscheck import cross_check
 from .link import check_document, load_known_accounts, trace_funding
 from .reconcile import (load_ledger_balances, load_ledger_transactions, reconcile_balances,
@@ -214,6 +214,9 @@ def cmd_transfers(a):
         r["from"], r["to"] = r.pop("sender"), r.pop("receiver")
         r.pop("source")
     _write_csv(a.out, rows)
+    if rpc.smallest_chunk:
+        print(f"Note: {rpc.label} would not search {a.chunk} blocks at once, so the range was cut down "
+              f"to {rpc.smallest_chunk} blocks per request. Next time use --chunk {rpc.smallest_chunk}.")
     print(f"{len(rows)} token transfers saved to {a.out}. ETH itself needs an explorer export (see README).")
     return 0
 
@@ -337,7 +340,11 @@ def main(argv=None):
     tr.set_defaults(func=cmd_transfers)
 
     a = p.parse_args(argv)
-    return a.func(a) or 0
+    try:
+        return a.func(a) or 0
+    except RpcError as e:   # a clean message, never the node URL or key
+        print(f"Error: {e}", file=sys.stderr)
+        return 2
 
 
 if __name__ == "__main__":

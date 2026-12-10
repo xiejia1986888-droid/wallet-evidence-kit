@@ -9,6 +9,8 @@ Two sources share the same small interface:
 """
 
 import json
+import time
+import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 
@@ -24,22 +26,89 @@ def safe_label(url):
     return f"{parts.scheme}://{parts.hostname}"
 
 
+class RpcError(RuntimeError):
+    """A node refused or failed a request. The message never contains the URL or key."""
+
+
+class RangeTooLarge(RpcError):
+    """The provider will not search this many blocks (or return this many results) at once."""
+
+
+def _error_kind(code, message):
+    """Sort a provider's error into 'range', 'rate' or 'other' by its wording.
+
+    Providers word these differently, so we look for common phrases:
+    'block range', 'query returned more than 10000 results', 'too many requests'.
+    """
+    m = (message or "").lower()
+    if "out of range" in m:   # e.g. a block that does not exist yet
+        return "other"
+    if "range" in m or ("more than" in m and "result" in m) or "too many results" in m \
+            or "response size" in m:
+        return "range"
+    if code == 429 or "rate limit" in m or "too many requests" in m or "rate-limit" in m:
+        return "rate"
+    return "other"
+
+
 class RpcSource:
-    def __init__(self, url, timeout=30):
+    def __init__(self, url, timeout=30, retries=3, backoff=1.0):
         self.url = url
         self.timeout = timeout
+        self.retries = retries
+        self.backoff = backoff
         self.label = f"JSON-RPC {safe_label(url)}"
         self._id = 0
+        self._sleep = time.sleep
+        self.smallest_chunk = None   # set by token_logs if the provider made us shrink the range
+
+    def _clean(self, text):
+        return str(text).replace(self.url, self.label)
+
+    def _fail(self, method, code, message):
+        text = f"{method} failed at {self.label}: {self._clean(message)}"
+        if _error_kind(code, message) == "range":
+            raise RangeTooLarge(text)
+        raise RpcError(text)
 
     def _call(self, method, params):
+        """One JSON-RPC request. Busy or rate-limited nodes are retried a few times."""
         self._id += 1
         body = json.dumps({"jsonrpc": "2.0", "id": self._id, "method": method, "params": params}).encode()
-        req = urllib.request.Request(self.url, data=body, headers={"Content-Type": "application/json"})
-        with urllib.request.urlopen(req, timeout=self.timeout) as resp:
-            data = json.loads(resp.read())
-        if data.get("error"):
-            raise RuntimeError(f"{method} failed: {data['error']}")
-        return data["result"]
+        for attempt in range(self.retries + 1):
+            wait = self.backoff * 2 ** attempt
+            req = urllib.request.Request(self.url, data=body, headers={"Content-Type": "application/json"})
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                    data = json.loads(resp.read())
+            except urllib.error.HTTPError as e:
+                try:
+                    err = json.loads(e.read()).get("error") or {}
+                    message = err.get("message", "") if isinstance(err, dict) else str(err)
+                except Exception:   # body is not JSON
+                    message = ""
+                message = message or f"HTTP {e.code}"
+                kind = _error_kind(e.code, message)
+                if (kind == "rate" or e.code >= 500) and attempt < self.retries:
+                    self._sleep(wait)
+                    continue
+                self._fail(method, e.code, message)
+            except (urllib.error.URLError, TimeoutError, ConnectionError) as e:
+                if attempt < self.retries:
+                    self._sleep(wait)
+                    continue
+                reason = getattr(e, "reason", e)
+                raise RpcError(f"{method}: could not reach {self.label} ({self._clean(reason)})") from None
+            err = data.get("error")
+            if err:
+                code = err.get("code") if isinstance(err, dict) else None
+                message = err.get("message", str(err)) if isinstance(err, dict) else str(err)
+                if _error_kind(code, message) == "rate" and attempt < self.retries:
+                    self._sleep(wait)
+                    continue
+                self._fail(method, code, message)
+            return data["result"]
+        raise RpcError(f"{method} failed at {self.label}: gave up after {self.retries} retries")
 
     def latest_block(self):
         return int(self._call("eth_blockNumber", []), 16)
@@ -58,20 +127,37 @@ class RpcSource:
     def token_decimals(self, token, number):
         return int(self._call("eth_call", [{"to": token, "data": DECIMALS}, hex(number)]), 16)
 
-    def token_logs(self, token, wallet, from_block, to_block, chunk=10_000):
+    def token_logs(self, token, wallet, from_block, to_block, chunk=10_000, max_results=10_000):
         """Token Transfer events into or out of `wallet`, read in chunks.
 
-        Many providers limit how many blocks one request may cover, so we ask
-        in pieces of `chunk` blocks. Returns raw log entries.
+        Providers limit how many blocks one request may cover (some free plans
+        allow only 10), and some cut a reply off at a fixed number of results.
+        We start with `chunk` blocks. If the provider refuses the range, or a
+        reply comes back full (`max_results` entries, so it may be cut off),
+        we halve the range and ask again, so nothing is silently left out.
+        Returns raw log entries.
         """
         padded = "0x" + wallet.lower().replace("0x", "").rjust(64, "0")
         logs = []
-        start = from_block
+        start, size = from_block, max(1, chunk)
         while start <= to_block:
-            end = min(start + chunk - 1, to_block)
-            for topics in ([TRANSFER_TOPIC, padded], [TRANSFER_TOPIC, None, padded]):
-                logs += self._call("eth_getLogs", [{"address": token, "fromBlock": hex(start),
-                                                    "toBlock": hex(end), "topics": topics}])
+            end = min(start + size - 1, to_block)
+            part = []
+            try:
+                for topics in ([TRANSFER_TOPIC, padded], [TRANSFER_TOPIC, None, padded]):
+                    got = self._call("eth_getLogs", [{"address": token, "fromBlock": hex(start),
+                                                      "toBlock": hex(end), "topics": topics}])
+                    if len(got) >= max_results:
+                        raise RangeTooLarge(f"reply has {len(got)} entries and may be cut off")
+                    part += got
+            except RangeTooLarge:
+                if end == start:
+                    raise RpcError(f"eth_getLogs at {self.label}: block {start} alone has too many "
+                                   f"results to read safely") from None
+                size = max(1, (end - start + 1) // 2)
+                self.smallest_chunk = size
+                continue
+            logs += part
             start = end + 1
         return logs
 

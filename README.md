@@ -12,10 +12,11 @@ Every step writes a line to an evidence log, so each result can be traced:
 what was done, where the evidence came from, when, and which steps a person
 still has to sign off.
 
-**Status:** version 0.4. All steps work with test data: control, surprise
+**Status:** version 0.4.1. All steps work with test data: control, surprise
 tests, period-end balances from two sources, reconciliation (closing balances
 and the whole year), and evidence that links each wallet to the entity.
-Ethereum only for now. Not yet tried against a real node.
+Ethereum only for now. First run against real nodes done on 9 December 2026:
+see [docs/real-node-trial.md](docs/real-node-trial.md).
 
 ## What this tool can show
 
@@ -221,14 +222,19 @@ to the books.
 - For the two-source check, use two **different companies**, not two keys at
   the same provider. One of them can be a node you run yourself.
 - Token transfers for the year are found through the token's `Transfer`
-  events (`eth_getLogs`). Providers limit the block range per request, so the
-  tool asks in pieces (10,000 blocks by default, `--chunk` to change).
+  events (`eth_getLogs`). Providers limit the block range per request (some
+  free plans allow only 10 blocks), so the tool asks in pieces: 10,000 blocks
+  by default, `--chunk` to change. If a provider refuses the range, or a reply
+  comes back full and may have been cut off, the tool halves the range and
+  asks again, and tells you which size worked.
+- Busy or rate-limited nodes are retried a few times. Error messages never
+  show the node URL, because the API key is part of it.
 - ETH transfers cannot be searched on a plain node. Export the wallet's
   history from a block explorer as CSV and pass it with `--transfers`. Treat
   it as a third-party report: note where and when you got it, and check a few
   lines against the chain.
-- Tested so far with a pretend chain and a simulated node. Please report any
-  problem you find with a real node.
+- Tried on the real network with two free plans from different companies.
+  Please report any problem you find with other providers.
 
 ## Process rules
 
