@@ -23,6 +23,9 @@ MATRIX = [
     ("4b+ Rollforward", "No", "No",
      "Makes step 4b reliable: no transfer of a listed wallet is missing from the list", "Makes step 4b reliable",
      "No"),
+    ("4c Custodian statement", "Partly: the address holds what the statement says, if the address is "
+     "the entity's alone", "No", "Tests the statement: lines it left out or made up, compared with the chain",
+     "Tests the statement: amounts, pending items and fees at the cut-off", "No"),
     ("Link: funding trace", "No", "Partly: money came from the entity's own accounts", "No", "No", "No"),
     ("Link: dated documents", "No", "Partly: entity named this address before period end", "No", "No", "No"),
 ]

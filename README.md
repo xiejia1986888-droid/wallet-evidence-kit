@@ -12,14 +12,17 @@ Every step writes a line to an evidence log, so each result can be traced:
 what was done, where the evidence came from, when, and which steps a person
 still has to sign off.
 
-**Status:** version 0.7. All steps work with test data: control, surprise
+**Status:** version 0.8. All steps work with test data: control, surprise
 tests, period-end balances from two sources, reconciliation (closing balances
 and the whole year), a test of the client's own transfer list against the
-chain, a rollforward that proves the transfer list is complete, and evidence
-that links each wallet to the entity.
+chain, a rollforward that proves the transfer list is complete, a test of a
+custodian's statement against the chain, and evidence that links each wallet
+to the entity.
 Ethereum only for now. First run against real nodes done on 9 December 2026,
 and real block explorer exports tested on 11 December 2026: see
-[docs/real-node-trial.md](docs/real-node-trial.md).
+[docs/real-node-trial.md](docs/real-node-trial.md). Custodian statement test
+(real chain data, simulated statement): see
+[docs/custody-trial.md](docs/custody-trial.md).
 
 ## What this tool can show
 
@@ -88,6 +91,7 @@ contracts and your own judgement.
 | 4b The year | Match every transfer in the year to a ledger entry: by transaction hash, or by amount and date when the ledger has no hash. List what is only on the chain and what is only in the books. | Done |
 | 4b- Client's list | Test the client's own transfer export against the chain list: file checks (period covered, wallets covered, repeats, missing hashes), then line by line. | Done |
 | 4b+ Rollforward | Opening balance (last block before the period) + money in - money out - fees = closing balance? Proves the transfer list used in 4b is complete. | Done |
+| 4c Custodian statement | When a custodian holds the coins: check that the statement adds up, compare its lines with the chain, and explain the gap between its closing balance and the chain, item by item (pending lines, fees never paid on chain, lines missing or wrong). | Done |
 | Link | Trace where each wallet's money came from, against a list of accounts already known to be the entity's. Judge documents that name the address by their date. | Done |
 | 5 Workpaper | One workpaper from the evidence log, with a "to sign" mark on every step that needs a reviewer, and the assertion table below. | Done |
 
@@ -106,6 +110,7 @@ into a result than it holds. It is also printed at the end of every workpaper.
 | 4b Year, transfer by transfer | No | Partly: history fits the entity's books | Partly: every transfer of listed wallets is booked | Yes | No |
 | 4b- Client's own list | No | No | Tests the client's list: what it left out (or made up) compared with the chain | Tests the client's list | No |
 | 4b+ Rollforward | No | No | Makes step 4b reliable: no transfer of a listed wallet is missing from the list | Makes step 4b reliable | No |
+| 4c Custodian statement | Partly: the address holds what the statement says, if the address is the entity's alone | No | Tests the statement: lines it left out or made up, compared with the chain | Tests the statement: amounts, pending items and fees at the cut-off | No |
 | Link: funding trace | No | Partly: money came from the entity's own accounts | No | No | No |
 | Link: dated documents | No | Partly: entity named this address before period end | No | No | No |
 
@@ -113,6 +118,7 @@ Still needed from other evidence:
 
 - **Rights and control.** Legal ownership and off-chain deals (loans, staking, pledges): contracts, confirmations, minutes, enquiry.
 - **Completeness.** Wallets the entity did not tell you about: enquiry, analysis of all on-chain counterparties, exchange and bank records.
+- **Custody.** When a custodian holds the coins: a confirmation sent straight to the custodian, the custodian's controls report (and what happened between its period and the year end), and whether the address holds only the entity's coins.
 - **Valuation.** Price source and fair value at the period end (outside this kit).
 
 
@@ -206,6 +212,12 @@ python -m wek rollforward --source https://NODE-A-URL --wallets 0x... \
     --period-start 2026-01-01 --period-end 2026-12-31 --tokens USDC \
     --by "Audit team" --log evidence.jsonl
 
+python -m wek statement --source https://NODE-A-URL --wallets 0x... \
+    --transfers token_transfers.csv --statement custodian_statement.csv \
+    --map "time=Date,type=Description,asset=Asset,amount=Amount,tx_hash=Reference,counterparty=Address,status=Status" \
+    --asset-map "USD Coin=USDC" --period-start 2026-12-01 --period-end 2026-12-31 \
+    --by "Audit team" --log evidence.jsonl
+
 python -m wek funding --wallets 0x... --transfers token_transfers.csv \
     --transfers eth_history_export.csv --period-start 2026-01-01 --period-end 2026-12-31 \
     --known known_accounts.csv --by "Audit team" --log evidence.jsonl
@@ -224,6 +236,7 @@ File formats (CSV, one header row):
 | Transfers | `tx_hash, block, time, asset, from, to, amount`, and optionally `fee` (the ETH fee the sender paid for that transaction) |
 | Block explorer exports | Read as they are, no editing: the "Transactions" and the "Internal Transactions" CSV exports. Failed lines are left out and listed. |
 | Known accounts | `address, description, evidence` |
+| Custodian statement | Any CSV for one address. Name its columns with `--map`: time, type, asset, amount, and optionally tx_hash, counterparty, status. Types: opening balance, closing balance, deposit, withdrawal, fee. Amounts positive; status settled or pending. |
 | Client's own transfer list | Any CSV. Name its columns with `--map` (needs a hash, time, asset, from, to and amount column). Times without a zone are read in `--client-tz`. |
 
 ### Surprise tests

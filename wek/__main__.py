@@ -14,6 +14,7 @@ import json
 import sys
 
 import csv
+from decimal import Decimal
 from dataclasses import asdict
 
 from .balance import read_balances
@@ -24,6 +25,7 @@ from .clientlist import check_client_file, compare_lists, load_client_list, pars
 from .clientlist import summarise as summarise_list
 from .explorer import coverage_notes, is_explorer_export, load_explorer_export
 from .rollforward import rollforward
+from .statement import check_statement, load_statement
 from .reconcile import (load_ledger_balances, load_ledger_transactions, reconcile_balances,
                         reconcile_transactions, summarise)
 from .transfers import (load_transfers_csv, moves_for_wallet, transfers_from_fixture,
@@ -267,6 +269,42 @@ def cmd_rollforward(a):
     return 0
 
 
+def cmd_statement(a):
+    tokens = tuple(t.strip().upper() for t in a.tokens.split(",") if t.strip())
+    source = _source(a.source)
+    chain = _load_transfers(a)
+    wallets = _wallets(a.wallets)
+    if len(wallets) != 1:
+        print("Error: give exactly one address in --wallets: the one the statement is for.", file=sys.stderr)
+        return 2
+    st = load_statement(a.statement, wallets[0], parse_map(a.map), a.client_tz, parse_map(a.asset_map))
+    open_blk, close_blk, roll = rollforward(source, [st.wallet], chain, a.period_start, a.period_end, a.tz, tokens)
+    chain_open = {r.asset: Decimal(r.opening) for r in roll}
+    chain_close = {r.asset: Decimal(r.closing) for r in roll}
+    res = compare_lists(chain, st.transfers, [st.wallet], a.period_start, a.period_end, a.tz)
+    checks = check_statement(st, chain_open, chain_close, res)
+    _write_csv(a.out, [r.to_dict() for r in res])
+    if a.log:
+        log = EvidenceLog(a.log)
+        for c in checks:
+            log.add("4c Custodian statement vs chain", c.wallet, f"{c.status}: unexplained {c.unexplained} {c.asset}",
+                    f"{source.label} (balances) + transfer list + statement {a.statement}", a.by,
+                    needs_review=c.status != "Agrees with chain", details=c.to_dict())
+    print(f"Opening block {open_blk['number']}, closing block {close_blk['number']}.")
+    print(f"Statement: {len(st.lines)} lines, {len(st.pending)} pending, {len(st.off_chain)} fee(s) with no transfer.")
+    for k, v in summarise_list(res).items():
+        print(f"{v:>4}  {k}")
+    for c in checks:
+        print(f"\n{c.asset}: statement {c.stated_closing}, chain {c.chain_closing}, difference {c.difference}")
+        for why, amt in c.explained:
+            print(f"  {amt:>14}  {why}")
+        print(f"  {c.unexplained:>14}  Unexplained")
+        print(f"  {c.status}")
+        for n in c.notes:
+            print(f"  ! {n}")
+    return 0
+
+
 def cmd_funding(a):
     transfers = _load_transfers(a)
     known = load_known_accounts(a.known)
@@ -423,6 +461,17 @@ def main(argv=None):
     rf.add_argument("--tokens", default="USDC")
     rf.add_argument("--out", default="rollforward.csv")
     rf.set_defaults(func=cmd_rollforward)
+
+    sm = sub.add_parser("statement", help="step 4c: a custodian's statement against the chain")
+    add_period(sm)
+    sm.add_argument("--source", required=True, help="RPC URL or fixture .json, for opening and closing balances")
+    sm.add_argument("--statement", required=True, help="the custodian's statement (CSV)")
+    sm.add_argument("--map", default="", help='column map, e.g. "time=Date,type=Description,tx_hash=Reference"')
+    sm.add_argument("--client-tz", default="UTC", help="time zone of the statement's times when they carry none")
+    sm.add_argument("--asset-map", default="", help='e.g. "USD Coin=USDC"')
+    sm.add_argument("--tokens", default="USDC")
+    sm.add_argument("--out", default="statement_check.csv")
+    sm.set_defaults(func=cmd_statement)
 
     fu = sub.add_parser("funding", help="link: where did the money in each wallet come from?")
     add_period(fu)

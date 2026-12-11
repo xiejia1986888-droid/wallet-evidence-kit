@@ -6,49 +6,49 @@ _Sample output from `examples/demo.py`. Fictional entity, public demo keys, a pr
 
 | Time (UTC) | Step | Wallet | Result | Source | Done by | Reviewer |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-10T13:46:05+00:00 | 1 Challenge issued | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Issued | Auditor | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 2 Signature checked | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Pass (24.0 min) | Signature from entity | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 1 Challenge issued | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Issued | Auditor | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 2 Signature checked | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Fail (24.0 min) | Signature from entity | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 1 Challenge issued | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Issued | Auditor | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 2 Signature checked | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Fail (24.0 min) | Signature from entity | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 1 Challenge issued | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Issued (surprise) | Auditor | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 2 Signature checked | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Pass (25.0 min) | Signature from entity | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 1 Challenge issued | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Issued (surprise) | Auditor | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 2 Signature checked | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Fail (540.0 min) SLOW vs usual | Signature from entity | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 1 Challenge issued | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Issued (surprise) | Auditor | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 2a Deadline extended | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | +16 h: Cold wallet: device kept in a bank safe | Auditor | Audit manager | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 2 Signature checked | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Pass (1200.0 min) | Signature from entity | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 3 Balance read | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | 12.5 ETH | Fixture file demo chain (fictional) | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 3 Balance read | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | 250000 USDC | Fixture file demo chain (fictional) | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 3 Balance read | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | 3 ETH | Fixture file demo chain (fictional) | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 3 Balance read | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | 0 USDC | Fixture file demo chain (fictional) | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 3+ Two sources compared | `all listed` | Pass | Fixture file demo chain (fictional) / Fixture file second provider (fictional) | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 4a Closing balance | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Difference (ETH diff -0.45) | Step 3 balances vs ledger | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 4a Closing balance | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Agreed (USDC diff 0) | Step 3 balances vs ledger | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 4a Closing balance | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Agreed (ETH diff 0) | Step 3 balances vs ledger | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 4a Closing balance | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Agreed (USDC diff 0) | Step 3 balances vs ledger | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 4b Transfer match | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Amount differs: 2.5 ETH | On-chain transfers vs ledger | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 4b Transfer match | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | On chain, not in ledger: 100000 USDC | On-chain transfers vs ledger | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 4b Transfer match | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | On chain, not in ledger: 100000 USDC | On-chain transfers vs ledger | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 4b Transfer match | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Matched (amount and date; add tx hash to ledger): 5 ETH | On-chain transfers vs ledger | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 4b Transfer match | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Matched (amount and date; add tx hash to ledger): 3 ETH | On-chain transfers vs ledger | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 4b- Client list: file checks | `all listed` | No problems found | Client export from accounting software | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 4b- Client list vs chain | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Not found on chain: 50000 USDC in | Chain transfer list vs client file | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 4b- Client list vs chain | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Missing from client list: 100000 USDC in | Chain transfer list vs client file | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 4b- Client list vs chain | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Missing from client list: 100000 USDC out | Chain transfer list vs client file | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 4b- Client list vs chain | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Amount differs: 2.5 ETH out | Chain transfer list vs client file | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 4b- Client list vs chain | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Counterparty differs: 3 ETH in | Chain transfer list vs client file | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 4b- Client list vs chain | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Merged or split lines: 10 ETH in | Chain transfer list vs client file | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 4b+ Rollforward | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Does not roll forward: difference 5 ETH (first ETH export, one line missing; asked for a new export) | Fixture file demo chain (fictional) (balances) + transfer list | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | 4b+ Rollforward | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Rolls forward: difference 0 ETH | Fixture file demo chain (fictional) (balances) + transfer list | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 4b+ Rollforward | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Rolls forward: difference 0 USDC | Fixture file demo chain (fictional) (balances) + transfer list | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 4b+ Rollforward | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Rolls forward: difference 0 ETH | Fixture file demo chain (fictional) (balances) + transfer list | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | 4b+ Rollforward | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Rolls forward: difference 0 USDC | Fixture file demo chain (fictional) (balances) + transfer list | Audit team | not needed |
-| 2026-12-10T13:46:05+00:00 | Link: funding trace | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | 1 flagged | On-chain transfers + known accounts | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | Link: funding trace | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | 1 flagged | On-chain transfers + known accounts | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | Link: document | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Supports the link (dated before period end and before our request) | Company secretary, sent to us directly | Audit team | **to sign** |
-| 2026-12-10T13:46:05+00:00 | Link: document | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Weak: dated after we first asked; could have been made for the audit | Finance team | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 1 Challenge issued | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Issued | Auditor | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 2 Signature checked | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Pass (24.0 min) | Signature from entity | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 1 Challenge issued | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Issued | Auditor | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 2 Signature checked | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Fail (24.0 min) | Signature from entity | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 1 Challenge issued | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Issued | Auditor | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 2 Signature checked | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Fail (24.0 min) | Signature from entity | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 1 Challenge issued | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Issued (surprise) | Auditor | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 2 Signature checked | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Pass (25.0 min) | Signature from entity | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 1 Challenge issued | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Issued (surprise) | Auditor | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 2 Signature checked | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Fail (540.0 min) SLOW vs usual | Signature from entity | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 1 Challenge issued | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Issued (surprise) | Auditor | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 2a Deadline extended | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | +16 h: Cold wallet: device kept in a bank safe | Auditor | Audit manager | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 2 Signature checked | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Pass (1200.0 min) | Signature from entity | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 3 Balance read | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | 12.5 ETH | Fixture file demo chain (fictional) | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 3 Balance read | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | 250000 USDC | Fixture file demo chain (fictional) | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 3 Balance read | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | 3 ETH | Fixture file demo chain (fictional) | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 3 Balance read | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | 0 USDC | Fixture file demo chain (fictional) | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 3+ Two sources compared | `all listed` | Pass | Fixture file demo chain (fictional) / Fixture file second provider (fictional) | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 4a Closing balance | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Difference (ETH diff -0.45) | Step 3 balances vs ledger | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 4a Closing balance | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Agreed (USDC diff 0) | Step 3 balances vs ledger | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 4a Closing balance | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Agreed (ETH diff 0) | Step 3 balances vs ledger | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 4a Closing balance | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Agreed (USDC diff 0) | Step 3 balances vs ledger | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 4b Transfer match | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Amount differs: 2.5 ETH | On-chain transfers vs ledger | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 4b Transfer match | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | On chain, not in ledger: 100000 USDC | On-chain transfers vs ledger | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 4b Transfer match | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | On chain, not in ledger: 100000 USDC | On-chain transfers vs ledger | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 4b Transfer match | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Matched (amount and date; add tx hash to ledger): 5 ETH | On-chain transfers vs ledger | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 4b Transfer match | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Matched (amount and date; add tx hash to ledger): 3 ETH | On-chain transfers vs ledger | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 4b- Client list: file checks | `all listed` | No problems found | Client export from accounting software | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 4b- Client list vs chain | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Not found on chain: 50000 USDC in | Chain transfer list vs client file | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 4b- Client list vs chain | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Missing from client list: 100000 USDC in | Chain transfer list vs client file | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 4b- Client list vs chain | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Missing from client list: 100000 USDC out | Chain transfer list vs client file | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 4b- Client list vs chain | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Amount differs: 2.5 ETH out | Chain transfer list vs client file | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 4b- Client list vs chain | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Counterparty differs: 3 ETH in | Chain transfer list vs client file | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 4b- Client list vs chain | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Merged or split lines: 10 ETH in | Chain transfer list vs client file | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 4b+ Rollforward | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Does not roll forward: difference 5 ETH (first ETH export, one line missing; asked for a new export) | Fixture file demo chain (fictional) (balances) + transfer list | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | 4b+ Rollforward | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Rolls forward: difference 0 ETH | Fixture file demo chain (fictional) (balances) + transfer list | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 4b+ Rollforward | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Rolls forward: difference 0 USDC | Fixture file demo chain (fictional) (balances) + transfer list | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 4b+ Rollforward | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Rolls forward: difference 0 ETH | Fixture file demo chain (fictional) (balances) + transfer list | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | 4b+ Rollforward | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Rolls forward: difference 0 USDC | Fixture file demo chain (fictional) (balances) + transfer list | Audit team | not needed |
+| 2026-12-11T15:08:18+00:00 | Link: funding trace | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | 1 flagged | On-chain transfers + known accounts | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | Link: funding trace | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | 1 flagged | On-chain transfers + known accounts | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | Link: document | `0x656BD458aEDE2e5A2B5Ac83aC6b99D7fDBc9250f` | Supports the link (dated before period end and before our request) | Company secretary, sent to us directly | Audit team | **to sign** |
+| 2026-12-11T15:08:18+00:00 | Link: document | `0xE853702970b859eDA7C9dfCD37fE8Ff730eFccE8` | Weak: dated after we first asked; could have been made for the audit | Finance team | Audit team | **to sign** |
 
 ## Step 3: balances at period end
 
@@ -152,6 +152,7 @@ Opening balance at block 21525000, closing balance at block 24000004, both read 
 | 4b Year, transfer by transfer | No | Partly: history fits the entity's books | Partly: every transfer of listed wallets is booked | Yes | No |
 | 4b- Client's own list | No | No | Tests the client's list: what it left out (or made up) compared with the chain | Tests the client's list | No |
 | 4b+ Rollforward | No | No | Makes step 4b reliable: no transfer of a listed wallet is missing from the list | Makes step 4b reliable | No |
+| 4c Custodian statement | Partly: the address holds what the statement says, if the address is the entity's alone | No | Tests the statement: lines it left out or made up, compared with the chain | Tests the statement: amounts, pending items and fees at the cut-off | No |
 | Link: funding trace | No | Partly: money came from the entity's own accounts | No | No | No |
 | Link: dated documents | No | Partly: entity named this address before period end | No | No | No |
 

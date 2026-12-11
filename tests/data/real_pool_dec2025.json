@@ -1,0 +1,55 @@
+{
+ "name": "Real data: a Uniswap v3 USDC pool, December 2025",
+ "note": "Read from two node providers on 11 Dec 2026; block hashes, times and balances agreed on both. The pool is a public contract that belongs to no company or person. Used with the simulated custodian statement in tests/data to test step 4c offline.",
+ "blocks": [
+  {
+   "number": 23914920,
+   "hash": "0xaf13a41f749ec6a671ac819f78f3b9057e2b3efe6a9265ae674a1c32623d6350",
+   "timestamp": 1764547199
+  },
+  {
+   "number": 23914921,
+   "hash": "0x02ab5dc1ef5cf3a9d00791299d9fecc2947b5dcf92f3a81173527f17cc172137",
+   "timestamp": 1764547211
+  },
+  {
+   "number": 24136052,
+   "hash": "0xa08a367ae7bf2f0d018a5001dcf3084e36aa7ce78957ca3b6a4eedc8e59a2474",
+   "timestamp": 1767225599
+  },
+  {
+   "number": 24136053,
+   "hash": "0x53e1c0caa885383824d39dc57c0692ea20e971ade409553c4a8031e90f44c516",
+   "timestamp": 1767225611
+  }
+ ],
+ "balances": {
+  "23914920": {
+   "0x9febc984504356225405e26833608b17719c82ae": {
+    "ETH": "0",
+    "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "8735115339"
+   }
+  },
+  "23914921": {
+   "0x9febc984504356225405e26833608b17719c82ae": {
+    "ETH": "0",
+    "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "8735115339"
+   }
+  },
+  "24136052": {
+   "0x9febc984504356225405e26833608b17719c82ae": {
+    "ETH": "0",
+    "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "8548927670"
+   }
+  },
+  "24136053": {
+   "0x9febc984504356225405e26833608b17719c82ae": {
+    "ETH": "0",
+    "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": "8548927670"
+   }
+  }
+ },
+ "decimals": {
+  "0xa0b86991c6218b36c1d19d4a2e9eb0ce3606eb48": 6
+ }
+}
