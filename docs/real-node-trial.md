@@ -97,7 +97,44 @@ USDC transfer list, against each source separately:
 | WETH contract | USDC | 6,124.268984 | 36.76174 | 0 | 6,161.030724 | Rolls forward |
 | Both | ETH | | | | | Not tested: no ETH history export was given |
 
+## Follow-up, 11 December 2026: real block explorer exports (version 0.7)
+
+A node cannot list ETH transfers, so ETH history usually comes from a block
+explorer's CSV export. To see what such files really contain, two were
+downloaded by hand for the same deposit contract, December 2025, and checked
+against balances read from both node providers. Both files are kept, compressed,
+in `tests/data/`, and the tests run on them.
+
+| What | Found |
+| --- | --- |
+| Export of the whole year | Not possible: the request timed out. |
+| Export of one month (normal transactions) | Exactly 5,000 lines, ending on 23 December 2025. Nothing in the file says it was cut short. |
+| Export of internal transactions | A month timed out; 1 to 7 December worked (3,534 lines). |
+| Failed transactions | 4 lines (3 in the normal table, 1 in the internal table), three of them for about 32 ETH. The amount column still shows the money; only a status column says it failed. |
+| Equal lines in one transaction | One transaction has 150 internal lines of exactly 32 ETH each. Treating "same transaction, same amount" as a duplicate would drop 3,080 of the 3,534 internal lines. |
+
+Rollforward, 1 to 7 December 2025 (opening block 23,914,920, closing block
+23,964,385), the same result on both node providers:
+
+| Files used | Money in | Result |
+| --- | --- | --- |
+| Normal transactions only | 102,957.954951575 ETH | Does not roll forward: 167,616.792329658 ETH not explained (38% explained) |
+| Normal + internal transactions | 270,574.747281233 ETH | Rolls forward, difference 0 |
+
+For the whole of December, the same two files leave 1,466,961.7 ETH
+unexplained, because the normal table stops on 23 December and the internal
+table on 7 December. The kit now reports both files as ending before the period
+does.
+
+New in 0.7: the `explorer` command and the loader behind it read both tables
+as they are, leave out failed lines (and list them), keep every other line,
+flag files that stop at a line limit or before the period end, and pass the
+rest straight to the rollforward.
+
 ## Still to do
 
-- ETH transfers still need a block-explorer export.
+- ETH transfers still need a block-explorer export, which is cut short for busy
+  wallets. Next: read ETH transfers (normal and internal) from a node
+  provider's transfer API, page by page, and prove them complete with the
+  rollforward.
 - A full end-to-end run with a wallet that can sign, and real books.

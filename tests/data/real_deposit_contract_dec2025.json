@@ -1,0 +1,39 @@
+{
+ "name": "Real data: staking deposit contract, 1-7 Dec 2025",
+ "note": "Read from two node providers on 11 Dec 2026; block hashes, times and balances agreed on both. Used with the real explorer exports in tests/data to test the rollforward offline.",
+ "blocks": [
+  {
+   "number": 23914920,
+   "hash": "0xaf13a41f749ec6a671ac819f78f3b9057e2b3efe6a9265ae674a1c32623d6350",
+   "timestamp": 1764547199
+  },
+  {
+   "number": 23914921,
+   "hash": "0x02ab5dc1ef5cf3a9d00791299d9fecc2947b5dcf92f3a81173527f17cc172137",
+   "timestamp": 1764547211
+  },
+  {
+   "number": 23964385,
+   "hash": "0x84b1cbb01659e4d3ca7cc42983b40dbc5791c322982f0bee546e28c22c71af86",
+   "timestamp": 1765151999
+  },
+  {
+   "number": 23964386,
+   "hash": "0x48c6b5b39a7464191f8fbdea56695b196238b9afbccbb09eb825d6185bfd5d91",
+   "timestamp": 1765152011
+  }
+ ],
+ "balances": {
+  "23914920": {
+   "0x00000000219ab540356cbb839cbe05303d7705fa": {
+    "ETH": "73223842918034795695374520"
+   }
+  },
+  "23964385": {
+   "0x00000000219ab540356cbb839cbe05303d7705fa": {
+    "ETH": "73494417665316028695374520"
+   }
+  }
+ },
+ "decimals": {}
+}

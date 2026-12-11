@@ -22,6 +22,7 @@ from .crosscheck import cross_check
 from .link import check_document, load_known_accounts, trace_funding
 from .clientlist import check_client_file, compare_lists, load_client_list, parse_map
 from .clientlist import summarise as summarise_list
+from .explorer import coverage_notes, is_explorer_export, load_explorer_export
 from .rollforward import rollforward
 from .reconcile import (load_ledger_balances, load_ledger_transactions, reconcile_balances,
                         reconcile_transactions, summarise)
@@ -124,14 +125,47 @@ def _write_csv(path, rows):
         w.writerows(rows)
 
 
-def _load_transfers(a):
+def _load_transfers(a, report=None):
+    """Load every --transfers file. Block explorer exports are recognised and cleaned;
+    if `report` is a list, their ExplorerFile summaries are appended to it."""
     out = []
     for path in a.transfers or []:
         if path.endswith(".json"):
             out += transfers_from_fixture(FixtureSource(path))
+        elif is_explorer_export(path):
+            rows, info = load_explorer_export(path)
+            out += rows
+            if report is not None:
+                report.append(info)
+            for n in info.notes:
+                print(f"  ! {path}: {n}")
         else:
             out += load_transfers_csv(path, f"Exported file {path}")
     return out
+
+
+def cmd_explorer(a):
+    report = []
+    rows = _load_transfers(a, report)
+    notes = []
+    for info in report:
+        print(f"{info.path}: {info.kind}, {info.lines:,} lines, {info.used:,} used, "
+              f"{info.first_time} to {info.last_time}.")
+        notes += coverage_notes(info, a.period_start, a.period_end)
+    for n in notes:
+        print(f"  ! {n}")
+    if a.out:
+        _write_csv(a.out, [t.to_dict() for t in rows])
+        print(f"{len(rows):,} transfers saved to {a.out} in the kit's own format.")
+    if a.log:
+        log = EvidenceLog(a.log)
+        for info in report:
+            file_notes = info.notes + coverage_notes(info, a.period_start, a.period_end)
+            log.add("Source check: explorer export", info.path,
+                    "; ".join(file_notes) or "No problems found in the file itself",
+                    f"Explorer export ({info.kind})", a.by, needs_review=True, details=info.to_dict())
+    print("Run the rollforward with these files to see whether they are complete.")
+    return 0
 
 
 def cmd_crosscheck(a):
@@ -210,7 +244,12 @@ def cmd_clientlist(a):
 def cmd_rollforward(a):
     tokens = tuple(t.strip().upper() for t in a.tokens.split(",") if t.strip())
     source = _source(a.source)
-    open_blk, close_blk, res = rollforward(source, _wallets(a.wallets), _load_transfers(a), a.period_start,
+    report = []
+    transfers = _load_transfers(a, report)
+    for info in report:
+        for n in coverage_notes(info, a.period_start, a.period_end):
+            print(f"  ! {n}")
+    open_blk, close_blk, res = rollforward(source, _wallets(a.wallets), transfers, a.period_start,
                                            a.period_end, a.tz, tokens)
     rows = [r.to_dict() for r in res]
     _write_csv(a.out, rows)
@@ -368,6 +407,15 @@ def main(argv=None):
     cl.add_argument("--asset-map", default="", help='e.g. "USD Coin=USDC"')
     cl.add_argument("--out", default="client_list_check.csv")
     cl.set_defaults(func=cmd_clientlist)
+
+    ex = sub.add_parser("explorer", help="read block explorer CSV exports: drop failed lines, flag cut-off files")
+    ex.add_argument("--transfers", action="append", required=True, help="explorer export (repeat for each table)")
+    ex.add_argument("--period-start", required=True)
+    ex.add_argument("--period-end", required=True)
+    ex.add_argument("--by", default="")
+    ex.add_argument("--log")
+    ex.add_argument("--out", help="save the cleaned transfers in the kit's own CSV format")
+    ex.set_defaults(func=cmd_explorer)
 
     rf = sub.add_parser("rollforward", help="step 4b+: does the transfer list explain the whole change in balance?")
     add_period(rf)

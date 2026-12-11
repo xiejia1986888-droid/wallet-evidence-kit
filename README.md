@@ -12,13 +12,14 @@ Every step writes a line to an evidence log, so each result can be traced:
 what was done, where the evidence came from, when, and which steps a person
 still has to sign off.
 
-**Status:** version 0.6. All steps work with test data: control, surprise
+**Status:** version 0.7. All steps work with test data: control, surprise
 tests, period-end balances from two sources, reconciliation (closing balances
 and the whole year), a test of the client's own transfer list against the
 chain, a rollforward that proves the transfer list is complete, and evidence
 that links each wallet to the entity.
-Ethereum only for now. First run against real nodes done on 9 December 2026:
-see [docs/real-node-trial.md](docs/real-node-trial.md).
+Ethereum only for now. First run against real nodes done on 9 December 2026,
+and real block explorer exports tested on 11 December 2026: see
+[docs/real-node-trial.md](docs/real-node-trial.md).
 
 ## What this tool can show
 
@@ -195,8 +196,13 @@ python -m wek clientlist --wallets 0x... --transfers token_transfers.csv \
     --asset-map "USD Coin=USDC" --period-start 2026-01-01 --period-end 2026-12-31 \
     --by "Audit team" --log evidence.jsonl
 
+python -m wek explorer --transfers explorer_transactions.csv \
+    --transfers explorer_internal_transactions.csv \
+    --period-start 2026-01-01 --period-end 2026-12-31 --by "Audit team" --log evidence.jsonl
+
 python -m wek rollforward --source https://NODE-A-URL --wallets 0x... \
-    --transfers token_transfers.csv --transfers eth_history_export.csv \
+    --transfers token_transfers.csv --transfers explorer_transactions.csv \
+    --transfers explorer_internal_transactions.csv \
     --period-start 2026-01-01 --period-end 2026-12-31 --tokens USDC \
     --by "Audit team" --log evidence.jsonl
 
@@ -216,6 +222,7 @@ File formats (CSV, one header row):
 | Ledger balances | `wallet, asset, ledger_balance` |
 | Ledger transactions | `date, wallet, asset, direction, amount, tx_hash, reference` (`direction` is `in` or `out`; `tx_hash` may be blank) |
 | Transfers | `tx_hash, block, time, asset, from, to, amount`, and optionally `fee` (the ETH fee the sender paid for that transaction) |
+| Block explorer exports | Read as they are, no editing: the "Transactions" and the "Internal Transactions" CSV exports. Failed lines are left out and listed. |
 | Known accounts | `address, description, evidence` |
 | Client's own transfer list | Any CSV. Name its columns with `--map` (needs a hash, time, asset, from, to and amount column). Times without a zone are read in `--client-tz`. |
 
@@ -267,9 +274,15 @@ to the books.
   history from a block explorer as CSV and pass it with `--transfers`. Treat
   it as a third-party report: note where and when you got it, and check a few
   lines against the chain. The rollforward then tests the whole export.
-- For ETH to roll forward, the export must include the fees the wallet paid
-  (a `fee` column) and ETH sent to it by contracts ("internal transactions"),
-  which explorers usually list separately. If the list has no ETH at all, the
+- Real explorer exports (tested 11 December 2026) have four traps, and the
+  kit handles each: (1) they stop at a line limit (5,000 on the export page)
+  with no warning, so a file with exactly that many lines is flagged, and so is
+  a file that ends before the period does; (2) ETH sent by contracts is in a
+  separate "Internal Transactions" table, so pass both tables; (3) failed
+  transactions still show an amount, so failed lines are left out and listed;
+  (4) one transaction can hold many equal lines, and all are kept.
+- For ETH to roll forward, the files must include the fees the wallet paid
+  and ETH sent to it by contracts. If the list has no ETH at all, the
   rollforward marks ETH "Not tested" rather than failing it.
 - Tried on the real network with two free plans from different companies.
   Please report any problem you find with other providers.
