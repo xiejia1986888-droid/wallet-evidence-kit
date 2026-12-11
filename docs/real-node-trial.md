@@ -100,10 +100,13 @@ USDC transfer list, against each source separately:
 ## Follow-up, 11 December 2026: real block explorer exports (version 0.7)
 
 A node cannot list ETH transfers, so ETH history usually comes from a block
-explorer's CSV export. To see what such files really contain, two were
-downloaded by hand for the same deposit contract, December 2025, and checked
-against balances read from both node providers. Both files are kept, compressed,
-in `tests/data/`, and the tests run on them.
+explorer's CSV export. To see what such files really contain, the author
+(Jia Xie) downloaded two by hand on 11 December 2026 from a public block
+explorer's "Download CSV Export" page, for the same deposit contract,
+December 2025: the "Transactions" table (date range 1 to 31 December) and the
+"Internal Transactions" table (1 to 7 December; longer ranges timed out). They
+were then checked against balances read from both node providers. Both files
+are kept unchanged, compressed, in `tests/data/`, and the tests run on them.
 
 | What | Found |
 | --- | --- |
